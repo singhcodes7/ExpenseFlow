@@ -1,15 +1,23 @@
 import { useState } from "react";
+import { AlertCircle, IndianRupee, Plus } from "lucide-react";
 import styles from "./Expenseform.module.css";
 import { apiRequest } from "../../api";
 
-function Expenseform({ categories = [], setExpenses }) {
-  const getCategoryName = (cat) =>
-    typeof cat === "string" ? cat : cat?.name || "";
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return (
+    <p id={id} className={styles.fieldError} role="alert">
+      <AlertCircle size={14} aria-hidden="true" />
+      {message}
+    </p>
+  );
+}
+
+function Expenseform({ categories = [], setExpenses, showToast }) {
+  const getCategoryName = (cat) => (typeof cat === "string" ? cat : cat?.name || "");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(
-    () => getCategoryName(categories[0]) || "Food",
-  );
+  const [category, setCategory] = useState(() => getCategoryName(categories[0]) || "Food");
   const [customCategory, setCustomCategory] = useState("");
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = useState("monthly");
@@ -17,51 +25,45 @@ function Expenseform({ categories = [], setExpenses }) {
   const [isCapitalExpense, setIsCapitalExpense] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  
-  // Inline validation errors
+
   const [nameError, setNameError] = useState("");
   const [amountError, setAmountError] = useState("");
   const [categoryError, setCategoryError] = useState("");
 
   const validateForm = () => {
     let isValid = true;
-    
+
     if (!name.trim()) {
-      setNameError("Please enter a description for the expense.");
+      setNameError("Add a short description.");
       isValid = false;
     } else {
       setNameError("");
     }
-    
+
     if (!amount || Number(amount) <= 0) {
-      setAmountError("Please enter a valid amount greater than zero.");
+      setAmountError("Enter an amount greater than zero.");
       isValid = false;
     } else {
       setAmountError("");
     }
-    
+
     if (category === "Other" && !customCategory.trim()) {
-      setCategoryError("Please enter a custom category name.");
+      setCategoryError("Name your custom category.");
       isValid = false;
     } else {
       setCategoryError("");
     }
-    
+
     return isValid;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Validate before submission
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     const trimmedName = name.trim();
     const parsedAmount = Number(amount);
-    const selectedCategory =
-      category === "Other" ? customCategory.trim() : getCategoryName(category);
+    const selectedCategory = category === "Other" ? customCategory.trim() : getCategoryName(category);
 
     setError("");
     setLoading(true);
@@ -92,6 +94,7 @@ function Expenseform({ categories = [], setExpenses }) {
       setNameError("");
       setAmountError("");
       setCategoryError("");
+      showToast?.(`Added “${trimmedName}”.`);
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -100,11 +103,11 @@ function Expenseform({ categories = [], setExpenses }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form onSubmit={handleSubmit} className={styles.form} noValidate aria-busy={loading}>
       {error && (
-        <div className={styles.error} role="alert">
-          <span className={styles.errorIcon}>⚠</span>
-          <span className={styles.errorText}>{error}</span>
+        <div className={styles.formError} role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
@@ -116,88 +119,73 @@ function Expenseform({ categories = [], setExpenses }) {
           id="expense-name"
           className={styles.input}
           type="text"
-          placeholder="e.g. Grocery store, Wi-Fi bill"
+          placeholder="e.g. Groceries, Wi-Fi bill"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (nameError) setNameError("");
+          }}
           maxLength={100}
           disabled={loading}
           aria-invalid={!!nameError}
           aria-describedby={nameError ? "expense-name-error" : undefined}
         />
-        {nameError && (
-          <div 
-            id="expense-name-error" 
-            className={styles.error}
-            role="alert"
-          >
-            <span className={styles.errorIcon}>⚠</span>
-            <span className={styles.errorText}>{nameError}</span>
-          </div>
-        )}
+        <FieldError id="expense-name-error" message={nameError} />
       </div>
 
-      <div className={styles.field}>
-        <label className={styles.fieldLabel} htmlFor="expense-amount">
-          Amount (₹)
-        </label>
-        <input
-          id="expense-amount"
-          className={styles.input}
-          type="number"
-          step="0.01"
-          min="0.01"
-          placeholder="0.00"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          disabled={loading}
-          aria-invalid={!!amountError}
-          aria-describedby={amountError ? "expense-amount-error" : undefined}
-        />
-        {amountError && (
-          <div 
-            id="expense-amount-error" 
-            className={styles.error}
-            role="alert"
-          >
-            <span className={styles.errorIcon}>⚠</span>
-            <span className={styles.errorText}>{amountError}</span>
+      <div className={styles.row}>
+        <div className={styles.field}>
+          <label className={styles.fieldLabel} htmlFor="expense-amount">
+            Amount
+          </label>
+          <div className={styles.amountWrap}>
+            <IndianRupee size={16} className={styles.amountIcon} aria-hidden="true" />
+            <input
+              id="expense-amount"
+              className={`${styles.input} ${styles.amountInput}`}
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0.01"
+              placeholder="0.00"
+              value={amount}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                if (amountError) setAmountError("");
+              }}
+              disabled={loading}
+              aria-invalid={!!amountError}
+              aria-describedby={amountError ? "expense-amount-error" : undefined}
+            />
           </div>
-        )}
-      </div>
+          <FieldError id="expense-amount-error" message={amountError} />
+        </div>
 
-      <div className={styles.field}>
-        <label className={styles.fieldLabel} htmlFor="expense-category">
-          Category
-        </label>
-        <select
-          id="expense-category"
-          className={styles.select}
-          value={getCategoryName(category)}
-          onChange={(e) => setCategory(e.target.value)}
-          disabled={loading}
-          aria-invalid={!!categoryError}
-          aria-describedby={categoryError ? "expense-category-error" : undefined}
-        >
-          {categories.map((cat) => {
-            const catName = typeof cat === "string" ? cat : cat.name;
-            return (
-              <option key={catName} value={catName}>
-                {catName}
-              </option>
-            );
-          })}
-          <option value="Other">Other (Custom category)</option>
-        </select>
-        {categoryError && (
-          <div 
-            id="expense-category-error" 
-            className={styles.error}
-            role="alert"
+        <div className={styles.field}>
+          <label className={styles.fieldLabel} htmlFor="expense-category">
+            Category
+          </label>
+          <select
+            id="expense-category"
+            className={styles.select}
+            value={getCategoryName(category)}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              if (categoryError) setCategoryError("");
+            }}
+            disabled={loading}
           >
-            <span className={styles.errorIcon}>⚠</span>
-            <span className={styles.errorText}>{categoryError}</span>
-          </div>
-        )}
+            {categories.map((cat) => {
+              const catName = typeof cat === "string" ? cat : cat.name;
+              return (
+                <option key={catName} value={catName}>
+                  {catName}
+                </option>
+              );
+            })}
+            <option value="Other">Other (custom)</option>
+          </select>
+        </div>
       </div>
 
       {category === "Other" && (
@@ -211,16 +199,22 @@ function Expenseform({ categories = [], setExpenses }) {
             type="text"
             placeholder="e.g. Gadgets, Subscriptions"
             value={customCategory}
-            onChange={(e) => setCustomCategory(e.target.value)}
+            onChange={(e) => {
+              setCustomCategory(e.target.value);
+              if (categoryError) setCategoryError("");
+            }}
             maxLength={50}
             disabled={loading}
+            aria-invalid={!!categoryError}
+            aria-describedby={categoryError ? "expense-category-error" : undefined}
           />
+          <FieldError id="expense-category-error" message={categoryError} />
         </div>
       )}
 
       <div className={styles.field}>
         <label className={styles.fieldLabel} htmlFor="payment-mode">
-          Payment mode / Account
+          Paid with
         </label>
         <select
           id="payment-mode"
@@ -236,39 +230,42 @@ function Expenseform({ categories = [], setExpenses }) {
         </select>
       </div>
 
-      <div className={`${styles.field} ${styles.checkboxRow}`}>
-        <label htmlFor="is-capital" className={styles.checkboxLabel}>
-          Mark as Capital Asset / Major Purchase <br/> (Excludes from monthly budget
-          limit)
+      <div className={styles.checks}>
+        <label htmlFor="is-capital" className={styles.checkRow}>
+          <input
+            id="is-capital"
+            type="checkbox"
+            className={styles.checkbox}
+            checked={isCapitalExpense}
+            onChange={(e) => setIsCapitalExpense(e.target.checked)}
+            disabled={loading}
+          />
+          <span className={styles.checkText}>
+            <strong>Capital asset</strong>
+            <small>A major purchase like a car or investment. Kept out of your monthly limit.</small>
+          </span>
         </label>
-        <input
-          id="is-capital"
-          type="checkbox"
-          className={styles.checkbox}
-          checked={isCapitalExpense}
-          onChange={(e) => setIsCapitalExpense(e.target.checked)}
-          disabled={loading}
-        />
-      </div>
 
-      <div className={`${styles.field} ${styles.checkboxRow}`}>
-        <label htmlFor="is-recurring" className={styles.checkboxLabel}>
-          Make this a recurring subscription / expense
+        <label htmlFor="is-recurring" className={styles.checkRow}>
+          <input
+            id="is-recurring"
+            type="checkbox"
+            className={styles.checkbox}
+            checked={isRecurring}
+            onChange={(e) => setIsRecurring(e.target.checked)}
+            disabled={loading}
+          />
+          <span className={styles.checkText}>
+            <strong>Recurring</strong>
+            <small>A subscription or bill that repeats.</small>
+          </span>
         </label>
-        <input
-          id="is-recurring"
-          type="checkbox"
-          className={styles.checkbox}
-          checked={isRecurring}
-          onChange={(e) => setIsRecurring(e.target.checked)}
-          disabled={loading}
-        />
       </div>
 
       {isRecurring && (
         <div className={styles.field}>
           <label className={styles.fieldLabel} htmlFor="recurrence-interval">
-            Repeat frequency
+            Repeats
           </label>
           <select
             id="recurrence-interval"
@@ -285,6 +282,7 @@ function Expenseform({ categories = [], setExpenses }) {
       )}
 
       <button type="submit" className={styles.button} disabled={loading}>
+        {loading ? <span className={styles.spinner} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
         {loading ? "Adding..." : "Add expense"}
       </button>
     </form>
