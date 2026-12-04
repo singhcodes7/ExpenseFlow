@@ -1,16 +1,16 @@
 .card {
-  background: #111827; /* Matches your stat cards exactly */
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 24px;
   margin-bottom: 24px;
-  color: #f8fafc;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
 }
 
 .progressBar {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1, #818cf8); /* Modern indigo progress fill */
+  background: linear-gradient(90deg, var(--color-primary-500), var(--color-primary-400));
   transition: width 0.3s ease;
 }
 .header {
@@ -23,25 +23,26 @@
   font-size: 1.1rem;
   font-weight: 600;
   margin: 0 0 4px 0;
+  color: var(--text-primary);
 }
 .subtitle {
   font-size: 0.85rem;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   margin: 0;
 }
 .editBtn, .cancelBtn, .saveBtn {
-  background: rgba(87, 152, 245, 0.15);
-  color: #5798F5;
+  background: var(--accent);
+  color: #fff;
   border: none;
   padding: 6px 12px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 .cancelBtn {
-  background: rgba(239, 68, 68, 0.15);
-  color: #EF4444;
+  background: var(--color-danger-500);
 }
 .stats {
   display: flex;
@@ -50,15 +51,16 @@
 }
 .label {
   font-size: 12px;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
 }
 .amount {
   font-size: 1.25rem;
   font-weight: 700;
   margin: 2px 0 0 0;
+  color: var(--text-primary);
 }
 .progressContainer {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-muted);
   height: 8px;
   border-radius: 4px;
   overflow: hidden;
@@ -74,7 +76,7 @@
   font-size: 12px;
 }
 .percentage {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-tertiary);
 }
 .form {
   display: flex;
@@ -82,14 +84,14 @@
 }
 .input {
   flex: 1;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 12px;
-  color: #fff;
+  color: var(--text-primary);
   font-size: 14px;
 }
 .saveBtn {
-  background: #20C58A;
+  background: var(--color-accent-600);
   color: #fff;
 }

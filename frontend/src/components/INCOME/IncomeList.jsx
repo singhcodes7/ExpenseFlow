@@ -4,7 +4,7 @@ import { formatINR } from "../../utils/currency";
 function IncomeList({
   income = [],
   categories = [],
-  deleteIncome,
+  confirmDeleteIncome,
   editingId,
   startEditing,
   saveIncome,
@@ -98,7 +98,7 @@ function IncomeList({
                     </td>
 
                     <td className={styles.dateCell}>
-                      <span style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>
+                      <span style={{ color: "var(--text-muted)", fontSize: "0.875rem", whiteSpace: "nowrap" }}>
                         {formattedDate}
                       </span>
                     </td>
@@ -189,7 +189,7 @@ function IncomeList({
                           <button
                             type="button"
                             className={styles.iconButtonDanger}
-                            onClick={() => deleteIncome(item.id)}
+                            onClick={() => confirmDeleteIncome?.(item.id, item.name)}
                             aria-label={`Delete ${item.name}`}
                             title="Delete income"
                           >

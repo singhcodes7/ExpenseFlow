@@ -1,184 +1,107 @@
 .receipt {
-    width: 100%;
-    min-width: 0;
-    margin: 0 0 22px;
-    padding: 26px;
-    background: linear-gradient(
-        125deg,
-        #104c3b 0%,
-        #087653 55%,
-        #0c6047 100%
-    );
-    border: 1px solid rgba(65, 213, 157, 0.24);
-    border-radius: 20px;
-    box-shadow: 0 14px 34px rgba(3, 91, 60, 0.16);
-    color: #f0fff8;
-    overflow: hidden;
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  margin: 1rem 0;
 }
 
 .topRow {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
 }
 
 .label {
-    margin: 0 0 10px;
-    color: rgba(240, 255, 248, 0.7);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
 
 .amount {
-    margin: 0;
-    color: #fff;
-    font-family: "JetBrains Mono", monospace;
-    font-size: clamp(26px, 4vw, 38px);
-    font-weight: 750;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  font-weight: 700;
 }
 
 .subtitle {
-    margin: 8px 0 0;
-    color: rgba(240, 255, 248, 0.65);
-    font-size: 12px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
 
 .iconWrapper {
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.17);
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-}
-
-.iconWrapper svg {
-    width: 23px;
-    height: 23px;
+  text-align: center;
 }
 
 .divider {
-    height: 1px;
-    margin: 23px 0 18px;
-    background: rgba(255, 255, 255, 0.18);
+  height: 1px;
+  background: #e5e7eb;
+  margin: 1.5rem 0;
 }
 
 .breakdownHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 17px;
-    color: rgba(240, 255, 248, 0.9);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.breakdownHeader span:last-child {
-    color: rgba(240, 255, 248, 0.6);
-    font-size: 11px;
-    font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
 }
 
 .breakdown {
-    display: flex;
-    flex-direction: column;
-    gap: 17px;
+  margin-top: 1rem;
 }
 
 .categoryItem {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #f3f4f6;
 }
 
 .categoryInfo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.categoryName {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: rgba(240, 255, 248, 0.9);
-    font-size: 12px;
-    font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .dot {
-    width: 9px;
-    height: 9px;
-    flex-shrink: 0;
-    border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.categoryName {
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .categoryAmount {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.categoryAmount strong {
-    color: #fff;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.categoryAmount span {
-    min-width: 43px;
-    color: rgba(240, 255, 248, 0.65);
-    font-size: 11px;
-    text-align: right;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .progressTrack {
-    width: 100%;
-    height: 6px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.15);
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+  margin-top: 0.5rem;
 }
 
 .progressFill {
-    height: 100%;
-    border-radius: 10px;
-    transition: width 0.4s ease;
+  height: 100%;
+  border-radius: 3px;
 }
 
 .empty {
-    padding: 18px 0 5px;
-    color: rgba(240, 255, 248, 0.7);
-    font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
 }
 
-@media (max-width: 600px) {
-    .receipt {
-        padding: 21px 19px;
-        border-radius: 17px;
-    }
-
-    .iconWrapper {
-        width: 42px;
-        height: 42px;
-    }
-
-    .categoryAmount {
-        gap: 8px;
-    }
-
-    .categoryAmount strong {
-        font-size: 11px;
-    }
+.empty h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
 }

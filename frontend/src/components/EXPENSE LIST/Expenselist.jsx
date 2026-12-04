@@ -10,7 +10,7 @@ const CATEGORY_CLASS = {
 function Expenselist({
   expenses = [],
   categories = [],
-  deleteexpense,
+  confirmDeleteExpense,
   editingId,
   startEditing,
   saveExpense,
@@ -69,32 +69,22 @@ function Expenselist({
     link.remove();
     URL.revokeObjectURL(url);
   };
+
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
         <div>
           <h2 className={styles.title}>Recent expenses</h2>
-
           <p className={styles.subtitle}>
             Manage and track all your transactions.
           </p>
         </div>
         
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div className={styles.exportRow}>
           <button
             type="button"
             onClick={exportExpensesCSV}
-            className={styles.countBadge}
-            style={{
-              cursor: "pointer",
-              border: "1px solid var(--border-color, rgba(255, 255, 255, 0.1))",
-              background: "var(--bg-secondary, rgba(255, 255, 255, 0.05))",
-              color: "inherit",
-              display: "flex",
-              alignItem: "center",
-              gap: "6px",
-              font: "inherit",
-            }}
+            className={styles.exportButton}
             title="Export transactions to CSV"
           >
             📥 Export CSV
@@ -147,7 +137,6 @@ function Expenselist({
             <tbody>
               {expenses.map((expense) => {
                 const isEditing = editingId === expense.id;
-
                 const formattedDate = expense.created_at
                   ? new Date(expense.created_at).toLocaleDateString("en-IN", {
                       day: "numeric",
@@ -157,7 +146,12 @@ function Expenselist({
                   : "-";
 
                 return (
-                  <tr key={expense.id}>
+                  <tr
+                    key={expense.id}
+                    className={styles.tableRow}
+                    onMouseEnter={(e) => e.currentTarget.classList.add(styles.rowHover)}
+                    onMouseLeave={(e) => e.currentTarget.classList.remove(styles.rowHover)}
+                  >
                     <td>
                       {isEditing ? (
                         <input
@@ -178,54 +172,21 @@ function Expenselist({
                             </span>
                             {expense.is_capital_expense && (
                               <span
+                                className={`${styles.statusTag} ${styles.statusTagCapital}`}
                                 title="Excluded from monthly operating budget"
-                                style={{
-                                  display: "inline-block",
-                                  fontSize: "10px",
-                                  fontWeight: 600,
-                                  padding: "1px 6px",
-                                  borderRadius: "4px",
-                                  background: "rgba(139, 92, 246, 0.15)",
-                                  color: "#8B5CF6",
-                                  border: "1px solid rgba(139, 92, 246, 0.3)",
-                                  marginLeft: "8px",
-                                  textTransform: "uppercase",
-                                  letterSpacing: "0.025em",
-                                }}
                               >
                                 Capital Asset
                               </span>
                             )}
                             {expense.is_recurring && (
                               <span
-                                style={{
-                                  display: "inline-block",
-                                  fontSize: "10px",
-                                  fontWeight: 600,
-                                  padding: "1px 6px",
-                                  borderRadius: "4px",
-                                  background: "rgba(87, 152, 245, 0.15)",
-                                  color: "#5798F5",
-                                  marginLeft: "8px",
-                                  textTransform: "capitalize",
-                                }}
+                                className={`${styles.statusTag} ${styles.statusTagRecurring}`}
                               >
                                 🔄 {expense.recurrence_interval || "recurring"}
                               </span>
                             )}
                             {expense.payment_mode && (
-                              <span
-                                style={{
-                                  display: "inline-block",
-                                  fontSize: "10px",
-                                  fontWeight: 600,
-                                  padding: "1px 6px",
-                                  borderRadius: "4px",
-                                  background: "rgba(32, 197, 138, 0.12)",
-                                  color: "#20C58A",
-                                  marginLeft: "8px",
-                                }}
-                              >
+                              <span className={`${styles.statusTag} ${styles.statusTagPayment}`}>
                                 💳 {expense.payment_mode}
                               </span>
                             )}
@@ -248,6 +209,7 @@ function Expenselist({
                           style={{
                             color: "var(--text-muted)",
                             fontSize: "0.875rem",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           {formattedDate}
@@ -325,7 +287,7 @@ function Expenselist({
                         <div className={styles.actionGroup}>
                           <button
                             type="button"
-                            className={styles.iconButton}
+                            className={`${styles.iconButton} ${styles.editButton}`}
                             onClick={() => startEditing(expense)}
                             aria-label={`Edit ${expense.name}`}
                             title="Edit expense"
@@ -345,8 +307,8 @@ function Expenselist({
 
                           <button
                             type="button"
-                            className={styles.iconButtonDanger}
-                            onClick={() => deleteexpense(expense.id)}
+                            className={`${styles.iconButton} ${styles.iconButtonDanger}`}
+                            onClick={() => confirmDeleteExpense?.(expense.id, expense.name)}
                             aria-label={`Delete ${expense.name}`}
                             title="Delete expense"
                           >
