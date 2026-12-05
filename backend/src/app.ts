@@ -21,23 +21,20 @@ app.set("trust proxy", 1);
 
 app.use(express.json());
 app.use(cookieParser());
-const allowedOrigins = [
-      'http://localhost:5173',
-      'https://expense-flow-tau-livid.vercel.app'
-    ];
+const allowedOrigins = [ALLOWED_ORIGIN, "http://localhost:5173"];
+
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+    if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      callback(new Error("Not allowed by CORS"));
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
 }));
-
 app.use(
     helmet({
         crossOriginResourcePolicy: { policy: "cross-origin" },
