@@ -15,12 +15,25 @@ const DEFAULT_INCOME_CATEGORIES = [
     "Other",
 ];
 
-// Fetch income categories
+const categoryNameSchema = z.object({
+    name: z.string().trim().min(1).max(50),
+});
+
+const incomeSchema = z.object({
+    name: z.string().trim().min(1).max(255),
+    amount: z.coerce
+        .number()
+        .positive()
+        .finite()
+        .max(9999999999.99),
+    category: z.string().trim().min(1).max(50),
+});
+
+// Fetch income categories (seeds defaults on first fetch)
 router.get("/income-categories", authenticateToken, async (req, res) => {
     try {
         const userId = req.userId;
 
-        // Seed default categories if the user has none.
         await pool.query(
             `INSERT INTO income_categories (user_id, name)
              SELECT $1, category_name
@@ -47,56 +60,47 @@ router.get("/income-categories", authenticateToken, async (req, res) => {
 });
 
 // Create income category
-router.post("/income", authenticateToken, async (req: any, res: any) => {
-    const schema = z.object({
-        name: z.string().trim().min(1).max(255),
-        amount: z.coerce.number().positive().finite(),
-        category: z.string().trim().min(1).max(50),
-    });
-
-    const parsed = schema.safeParse(req.body);
+router.post("/income-categories", authenticateToken, async (req, res) => {
+    const parsed = categoryNameSchema.safeParse(req.body);
 
     if (!parsed.success) {
         return res.status(400).json({
-            message: "Invalid income data",
+            message: "Invalid category name",
             errors: parsed.error.issues,
         });
     }
 
     try {
-        const { name, amount, category } = parsed.data;
+        const { name } = parsed.data;
 
-        // Check if category exists for this user
-        let categoryResult = await pool.query(
-            `SELECT id FROM categories WHERE user_id = $1 AND name = $2`,
-            [req.userId, category]
+        const inserted = await pool.query(
+            `INSERT INTO income_categories (user_id, name)
+             VALUES ($1, $2)
+             ON CONFLICT (user_id, name) DO NOTHING
+             RETURNING id, name`,
+            [req.userId, name]
         );
 
-        // If it's a new custom income category, create it automatically
-        if (categoryResult.rows.length === 0) {
-            categoryResult = await pool.query(
-                `INSERT INTO categories (user_id, name) VALUES ($1, $2) RETURNING id`,
-                [req.userId, category]
-            );
+        if (inserted.rows.length > 0) {
+            return res.status(201).json({ category: inserted.rows[0] });
         }
 
-        const result = await pool.query(
-            `INSERT INTO income (user_id, name, amount, category)
-             VALUES ($1, $2, $3, $4)
-             RETURNING id, name, amount, category, created_at`,
-            [req.userId, name, amount, category]
+        const existing = await pool.query(
+            `SELECT id, name
+             FROM income_categories
+             WHERE user_id = $1 AND name = $2`,
+            [req.userId, name]
         );
 
-        return res.status(201).json({
-            income: result.rows[0],
-        });
+        return res.status(200).json({ category: existing.rows[0] });
     } catch (error) {
-        console.error("Error creating income:", error);
+        console.error("Error creating income category:", error);
         return res.status(500).json({
-            message: "Failed to create income",
+            message: "Failed to create income category",
         });
     }
 });
+
 // Delete income category
 router.delete("/income-categories/:id", authenticateToken, async (req, res) => {
     const id = Number(req.params.id);
@@ -132,15 +136,46 @@ router.delete("/income-categories/:id", authenticateToken, async (req, res) => {
     }
 });
 
+// GET income summary
+router.get("/income/summary", authenticateToken, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT
+                COALESCE(SUM(amount), 0) AS total_income,
+                COALESCE(
+                    SUM(amount) FILTER (
+                        WHERE created_at >= DATE_TRUNC('month', NOW())
+                        AND created_at < DATE_TRUNC('month', NOW()) + INTERVAL '1 month'
+                    ),
+                    0
+                ) AS monthly_income,
+                COUNT(*) AS transaction_count
+             FROM income
+             WHERE user_id = $1`,
+            [req.userId]
+        );
 
+        const categoryResult = await pool.query(
+            `SELECT
+                category,
+                SUM(amount) AS total
+             FROM income
+             WHERE user_id = $1
+             GROUP BY category
+             ORDER BY total DESC`,
+            [req.userId]
+        );
 
-const incomeSchema = z.object({
-    name: z.string().trim().min(1).max(255),
-    amount: z.coerce.number()
-        .positive()
-        .finite()
-        .max(9999999999.99),
-    category: z.string().trim().min(1).max(50),
+        return res.json({
+            summary: result.rows[0],
+            categoryBreakdown: categoryResult.rows,
+        });
+    } catch (error) {
+        console.error("Error fetching income summary:", error);
+        return res.status(500).json({
+            message: "Failed to fetch income summary",
+        });
+    }
 });
 
 // GET all income records
@@ -177,7 +212,6 @@ router.post("/income", authenticateToken, async (req, res) => {
     try {
         const { name, amount, category } = parsed.data;
 
-        // Ensure category belongs to the logged-in user.
         const categoryResult = await pool.query(
             `SELECT id
              FROM income_categories
@@ -302,52 +336,6 @@ router.delete("/income/:id", authenticateToken, async (req, res) => {
         console.error("Error deleting income:", error);
         return res.status(500).json({
             message: "Failed to delete income",
-        });
-    }
-});
-
-
-router.get("/income/summary", authenticateToken, async (req, res) => {
-    try {
-        const result = await pool.query(
-            `SELECT
-                COALESCE(SUM(amount), 0) AS total_income,
-
-                COALESCE(
-                    SUM(amount) FILTER (
-                        WHERE created_at >= DATE_TRUNC('month', NOW())
-                        AND created_at < DATE_TRUNC('month', NOW()) + INTERVAL '1 month'
-                    ),
-                    0
-                ) AS monthly_income,
-
-                COUNT(*) AS transaction_count
-
-             FROM income
-             WHERE user_id = $1`,
-            [req.userId]
-        );
-
-        const categoryResult = await pool.query(
-            `SELECT
-                category,
-                SUM(amount) AS total
-             FROM income
-             WHERE user_id = $1
-             GROUP BY category
-             ORDER BY total DESC`,
-            [req.userId]
-        );
-
-        return res.json({
-            summary: result.rows[0],
-            categoryBreakdown: categoryResult.rows,
-        });
-    } catch (error) {
-        console.error("Error fetching income summary:", error);
-
-        return res.status(500).json({
-            message: "Failed to fetch income summary",
         });
     }
 });
