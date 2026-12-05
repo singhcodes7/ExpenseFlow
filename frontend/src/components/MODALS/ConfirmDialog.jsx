@@ -1,86 +1,91 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useId } from "react";
+import { AlertTriangle, HelpCircle } from "lucide-react";
 import styles from "./ConfirmDialog.module.css";
 
-function ConfirmDialog({ 
-  isOpen, 
-  onClose, 
-  onConfirm, 
-  title = "Confirm action", 
+function ConfirmDialog({
+  isOpen,
+  onClose,
+  onConfirm,
+  title = "Confirm action",
   message = "Are you sure you want to proceed?",
   confirmText = "Confirm",
   cancelText = "Cancel",
   danger = false,
-  loading = false
+  loading = false,
 }) {
-  const [isOpening, setIsOpening] = useState(false);
+  const cancelRef = useRef(null);
+  const titleId = useId();
+  const messageId = useId();
+  const latest = useRef({ onClose, loading });
 
   useEffect(() => {
-    if (isOpen) {
-      // Use setTimeout to avoid synchronous state update warning
-      const timer = setTimeout(() => setIsOpening(true), 0);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
+    latest.current = { onClose, loading };
+  });
 
-  // Reset isOpening when dialog closes
   useEffect(() => {
-    if (!isOpen) {
-      // Use setTimeout to avoid synchronous state update warning
-      const timer = setTimeout(() => setIsOpening(false), 0);
-      return () => clearTimeout(timer);
-    }
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement;
+    cancelRef.current?.focus();
+
+    const onKey = (e) => {
+      if (e.key === "Escape" && !latest.current.loading) latest.current.onClose?.();
+    };
+    document.addEventListener("keydown", onKey);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
   }, [isOpen]);
 
-  if (!isOpen && !isOpening) return null;
+  if (!isOpen) return null;
 
   const handleOverlayClick = (e) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
+    if (e.target === e.currentTarget && !loading) onClose?.();
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Escape") {
-      onClose();
-    }
-  };
+  const Icon = danger ? AlertTriangle : HelpCircle;
 
   return (
-    <div 
-      className={styles.overlay}
-      onClick={handleOverlayClick}
-      onKeyDown={handleKeyDown}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
-      <div 
-        className={`${styles.dialog} ${isOpening ? styles.open : ""}`}
-        style={isOpening ? { animation: "fadeIn 0.2s ease-out forwards" } : {}}
+    <div className={styles.overlay} onClick={handleOverlayClick}>
+      <div
+        className={styles.dialog}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
       >
-        <h2 className={styles.title}>{title}</h2>
-        <p className={styles.message}>{message}</p>
-        
+        <span className={`${styles.icon} ${danger ? styles.iconDanger : ""}`} aria-hidden="true">
+          <Icon size={20} />
+        </span>
+        <h2 id={titleId} className={styles.title}>
+          {title}
+        </h2>
+        <p id={messageId} className={styles.message}>
+          {message}
+        </p>
+
         <div className={styles.actions}>
           <button
+            ref={cancelRef}
+            type="button"
             className={`${styles.button} ${styles.cancelButton}`}
             onClick={onClose}
             disabled={loading}
-            aria-label={cancelText}
           >
             {cancelText}
           </button>
           <button
+            type="button"
             className={`${styles.button} ${danger ? styles.dangerButton : styles.confirmButton}`}
             onClick={onConfirm}
             disabled={loading}
-            aria-label={confirmText}
           >
-            {loading ? (
-              <span className={styles.spinner} />
-            ) : (
-              confirmText
-            )}
+            {loading && <span className={styles.spinner} aria-hidden="true" />}
+            {confirmText}
           </button>
         </div>
       </div>

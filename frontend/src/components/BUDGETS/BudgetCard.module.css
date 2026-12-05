@@ -1,97 +1,233 @@
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 24px;
-  color: var(--text-primary);
+/* The signature "banknote": deep ledger teal with an engraved guilloché texture */
+.note {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background-color: var(--note-bg);
+  background-image:
+    repeating-radial-gradient(circle at 110% -20%, transparent 0 10px, var(--note-line) 10px 11px),
+    repeating-radial-gradient(circle at -15% 120%, transparent 0 14px, var(--note-line) 14px 15px);
+  color: var(--note-text);
   box-shadow: var(--shadow-lg);
+  isolation: isolate;
+  min-width: 0;
 }
 
-.progressBar {
-  height: 100%;
-  background: linear-gradient(90deg, var(--color-primary-500), var(--color-primary-400));
-  transition: width 0.3s ease;
+.note::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: calc(var(--radius-lg) - 8px);
+  pointer-events: none;
 }
+
+.noteInner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  height: 100%;
+}
+
 .header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 16px;
+  gap: 12px;
 }
+
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--note-muted);
+}
+
 .title {
-  font-size: 1.1rem;
+  color: var(--note-text);
+  font-size: 1.15rem;
   font-weight: 600;
-  margin: 0 0 4px 0;
-  color: var(--text-primary);
+  margin-top: 4px;
 }
-.subtitle {
+
+.ghostBtn,
+.ghostIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--note-text);
   font-size: 0.85rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-.editBtn, .cancelBtn, .saveBtn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
+  padding: 0 14px;
+  transition: background-color 0.2s ease;
 }
-.cancelBtn {
-  background: var(--color-danger-500);
+
+.ghostIcon {
+  width: 36px;
+  padding: 0;
 }
-.stats {
+
+.ghostBtn:hover,
+.ghostIcon:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.ghostBtn:focus-visible,
+.ghostIcon:focus-visible,
+.saveBtn:focus-visible,
+.input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.figure {
   display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
 }
-.label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
+
 .amount {
-  font-size: 1.25rem;
+  font-family: var(--font-display);
   font-weight: 700;
-  margin: 2px 0 0 0;
-  color: var(--text-primary);
+  font-size: clamp(2.2rem, 6vw, 3.25rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-.progressContainer {
-  background: var(--surface-muted);
-  height: 8px;
-  border-radius: 4px;
+
+.ofLimit {
+  color: var(--note-muted);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
-  margin-bottom: 10px;
 }
-.progressBar {
+
+.fill {
   height: 100%;
-  transition: width 0.3s ease, background-color 0.3s ease;
+  border-radius: inherit;
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+.ok {
+  background: #5fd6bd;
+}
+.warn {
+  background: #f0b63e;
+}
+.over {
+  background: #ff8a7f;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+
+.status {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.status_ok {
+  color: #8ee6d2;
+}
+.status_warn {
+  color: #f6cb72;
+}
+.status_over {
+  color: #ffb0a8;
+}
+
 .percentage {
-  color: var(--text-tertiary);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
+
+.percentLabel {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--note-muted);
+}
+
+.caption {
+  font-size: 0.8rem;
+  color: var(--note-muted);
+  margin-top: auto;
+}
+
 .form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--note-muted);
+}
+
+.formRow {
   display: flex;
   gap: 8px;
 }
+
 .input {
   flex: 1;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 12px;
-  color: var(--text-primary);
-  font-size: 14px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--note-text);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
 }
+
+.input::placeholder {
+  color: var(--note-muted);
+}
+
 .saveBtn {
-  background: var(--color-accent-600);
-  color: #fff;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.inputError {
+  color: #ffb0a8;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+@media (max-width: 480px) {
+  .noteInner {
+    padding: 22px;
+  }
 }

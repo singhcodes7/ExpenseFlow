@@ -1,5 +1,6 @@
+import { Download, Pencil, Trash2, Repeat, CreditCard, Landmark, Receipt, AlertTriangle } from "lucide-react";
 import styles from "./Expenselist.module.css";
-import { formatINR } from "../../utils/currency";
+import { formatINR, formatDate, isCapitalExpense } from "../../utils/currency";
 
 const CATEGORY_CLASS = {
   Food: "food",
@@ -29,14 +30,11 @@ function Expenselist({
 }) {
   const exportExpensesCSV = () => {
     if (expenses.length === 0) {
-      if (typeof showToast === "function") {
-        showToast("No expenses to export.", "error");
-      }
+      showToast?.("No expenses to export.", "error");
       return;
     }
 
     const headers = ["Name", "Amount", "Category", "Date"];
-
     const rows = expenses.map((expense) => [
       expense.name ?? "",
       expense.amount ?? 0,
@@ -45,114 +43,87 @@ function Expenselist({
     ]);
 
     const csv = [headers, ...rows]
-      .map((row) =>
-        row
-          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
-          .join(","),
-      )
+      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
       .join("\r\n");
 
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-
     link.href = url;
-    link.download = `expenseflow-expenses-${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv`;
-
+    link.download = `expenseflow-expenses-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    showToast?.(`Exported ${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}.`);
   };
 
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
         <div>
-          <h2 className={styles.title}>Recent expenses</h2>
+          <h3 className={styles.title}>Expenses</h3>
           <p className={styles.subtitle}>
-            Manage and track all your transactions.
+            {expenses.length} {expenses.length === 1 ? "entry" : "entries"} match your filters
           </p>
         </div>
-        
-        <div className={styles.exportRow}>
-          <button
-            type="button"
-            onClick={exportExpensesCSV}
-            className={styles.exportButton}
-            title="Export transactions to CSV"
-          >
-            📥 Export CSV
-          </button>
-
-          <div className={styles.countBadge}>
-            {expenses.length}{" "}
-            {expenses.length === 1 ? "transaction" : "transactions"}
-          </div>
-        </div>
+        <button type="button" onClick={exportExpensesCSV} className={styles.exportButton}>
+          <Download size={16} aria-hidden="true" />
+          Export CSV
+        </button>
       </div>
 
       {expensesLoading ? (
-        <div className={styles.empty} role="status">
-          <div className={styles.loadingSpinner} />
-
-          <p>Loading expenses...</p>
-
-          <span>Please wait while your transactions are retrieved.</span>
+        <div className={styles.skeletonList} role="status" aria-label="Loading expenses">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={styles.skeletonRow}>
+              <span className={styles.skeletonDot} />
+              <span className={styles.skeletonLine} />
+              <span className={styles.skeletonShort} />
+            </div>
+          ))}
         </div>
       ) : expensesError ? (
         <div className={styles.empty} role="alert">
-          <div className={styles.emptyIcon}>!</div>
-
-          <p>Unable to load expenses</p>
-
+          <span className={`${styles.emptyIcon} ${styles.emptyIconDanger}`} aria-hidden="true">
+            <AlertTriangle size={20} />
+          </span>
+          <p>Couldn&apos;t load expenses</p>
           <span>{expensesError}</span>
         </div>
       ) : expenses.length === 0 ? (
         <div className={styles.empty}>
-          <div className={styles.emptyIcon}>↗</div>
-
-          <p>No expenses yet</p>
-
-          <span>Add your first expense to start tracking your spending.</span>
+          <span className={styles.emptyIcon} aria-hidden="true">
+            <Receipt size={20} />
+          </span>
+          <p>No expenses here</p>
+          <span>Add an expense or loosen your filters to see transactions.</span>
         </div>
       ) : (
         <div className={styles.tableWrap}>
-          <table>
+          <table className={styles.table}>
             <thead>
               <tr>
-                <th>DESCRIPTION</th>
-                <th>DATE</th>
-                <th>AMOUNT</th>
-                <th>CATEGORY</th>
-                <th className={styles.actionHeading}>ACTIONS</th>
+                <th scope="col">Description</th>
+                <th scope="col">Date</th>
+                <th scope="col">Category</th>
+                <th scope="col" className={styles.alignRight}>
+                  Amount
+                </th>
+                <th scope="col" className={styles.alignRight}>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
 
             <tbody>
               {expenses.map((expense) => {
                 const isEditing = editingId === expense.id;
-                const formattedDate = expense.created_at
-                  ? new Date(expense.created_at).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "-";
+                const capital = isCapitalExpense(expense);
 
                 return (
-                  <tr
-                    key={expense.id}
-                    className={styles.tableRow}
-                    onMouseEnter={(e) => e.currentTarget.classList.add(styles.rowHover)}
-                    onMouseLeave={(e) => e.currentTarget.classList.remove(styles.rowHover)}
-                  >
-                    <td>
+                  <tr key={expense.id} className={`${styles.tableRow} ${isEditing ? styles.editingRow : ""}`}>
+                    <td className={styles.nameTd} data-label="Description">
                       {isEditing ? (
                         <input
                           className={styles.editInput}
@@ -162,40 +133,36 @@ function Expenselist({
                         />
                       ) : (
                         <div className={styles.nameCell}>
-                          <div className={styles.transactionIcon}>
-                            {expense.name?.charAt(0)?.toUpperCase() || "E"}
-                          </div>
-
-                          <div>
-                            <span className={styles.expenseName}>
-                              {expense.name}
+                          <span className={`${styles.transactionIcon} ${capital ? styles.iconCapital : ""}`} aria-hidden="true">
+                            {capital ? <Landmark size={16} /> : expense.name?.charAt(0)?.toUpperCase() || "E"}
+                          </span>
+                          <div className={styles.nameStack}>
+                            <span className={styles.expenseName}>{expense.name}</span>
+                            <span className={styles.tags}>
+                              {capital && (
+                                <span className={`${styles.statusTag} ${styles.statusTagCapital}`} title="Excluded from monthly limit">
+                                  Capital asset
+                                </span>
+                              )}
+                              {expense.is_recurring && (
+                                <span className={styles.statusTag}>
+                                  <Repeat size={12} aria-hidden="true" />
+                                  {expense.recurrence_interval || "recurring"}
+                                </span>
+                              )}
+                              {expense.payment_mode && (
+                                <span className={styles.statusTag}>
+                                  <CreditCard size={12} aria-hidden="true" />
+                                  {expense.payment_mode}
+                                </span>
+                              )}
                             </span>
-                            {expense.is_capital_expense && (
-                              <span
-                                className={`${styles.statusTag} ${styles.statusTagCapital}`}
-                                title="Excluded from monthly operating budget"
-                              >
-                                Capital Asset
-                              </span>
-                            )}
-                            {expense.is_recurring && (
-                              <span
-                                className={`${styles.statusTag} ${styles.statusTagRecurring}`}
-                              >
-                                🔄 {expense.recurrence_interval || "recurring"}
-                              </span>
-                            )}
-                            {expense.payment_mode && (
-                              <span className={`${styles.statusTag} ${styles.statusTagPayment}`}>
-                                💳 {expense.payment_mode}
-                              </span>
-                            )}
                           </div>
                         </div>
                       )}
                     </td>
 
-                    <td className={styles.dateCell}>
+                    <td className={styles.dateCell} data-label="Date">
                       {isEditing ? (
                         <input
                           className={styles.editInput}
@@ -205,46 +172,20 @@ function Expenselist({
                           aria-label="Expense date"
                         />
                       ) : (
-                        <span
-                          style={{
-                            color: "var(--text-muted)",
-                            fontSize: "0.875rem",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {formattedDate}
-                        </span>
+                        formatDate(expense.created_at)
                       )}
                     </td>
 
-                    <td className={styles.amountCell}>
-                      {isEditing ? (
-                        <input
-                          className={styles.editInput}
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={editedAmount}
-                          onChange={(e) => setEditedAmount(e.target.value)}
-                          aria-label="Expense amount"
-                        />
-                      ) : (
-                        <span>{formatINR(expense.amount)}</span>
-                      )}
-                    </td>
-
-                    <td>
+                    <td data-label="Category">
                       {isEditing ? (
                         <select
-                          className={styles.editSelect}
+                          className={styles.editInput}
                           value={editedCategory}
                           onChange={(e) => setEditedCategory(e.target.value)}
                           aria-label="Expense category"
                         >
                           {categories.map((item) => {
-                            const value =
-                              typeof item === "string" ? item : item.name;
-
+                            const value = typeof item === "string" ? item : item.name;
                             return (
                               <option key={value} value={value}>
                                 {value}
@@ -253,76 +194,58 @@ function Expenselist({
                           })}
                         </select>
                       ) : (
-                        <span
-                          className={`${styles.badge} ${
-                            styles[CATEGORY_CLASS[expense.category]] ||
-                            styles.other
-                          }`}
-                        >
+                        <span className={`${styles.badge} ${styles[CATEGORY_CLASS[expense.category]] || styles.other}`}>
                           {expense.category}
                         </span>
+                      )}
+                    </td>
+
+                    <td className={styles.amountCell} data-label="Amount">
+                      {isEditing ? (
+                        <input
+                          className={styles.editInput}
+                          type="number"
+                          inputMode="decimal"
+                          min="0.01"
+                          step="0.01"
+                          value={editedAmount}
+                          onChange={(e) => setEditedAmount(e.target.value)}
+                          aria-label="Expense amount"
+                        />
+                      ) : (
+                        <span className={styles.amountOut}>−{formatINR(expense.amount)}</span>
                       )}
                     </td>
 
                     <td className={styles.actions}>
                       {isEditing ? (
                         <div className={styles.editActions}>
-                          <button
-                            type="button"
-                            className={styles.saveButton}
-                            onClick={() => saveExpense(expense.id)}
-                          >
-                            Save
-                          </button>
-
-                          <button
-                            type="button"
-                            className={styles.cancelButton}
-                            onClick={onCancelEdit}
-                          >
+                          <button type="button" className={styles.cancelButton} onClick={onCancelEdit}>
                             Cancel
+                          </button>
+                          <button type="button" className={styles.saveButton} onClick={() => saveExpense(expense.id)}>
+                            Save
                           </button>
                         </div>
                       ) : (
                         <div className={styles.actionGroup}>
                           <button
                             type="button"
-                            className={`${styles.iconButton} ${styles.editButton}`}
+                            className={styles.iconButton}
                             onClick={() => startEditing(expense)}
                             aria-label={`Edit ${expense.name}`}
-                            title="Edit expense"
+                            title="Edit"
                           >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M12 20h9" />
-                              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                            </svg>
+                            <Pencil size={16} aria-hidden="true" />
                           </button>
-
                           <button
                             type="button"
                             className={`${styles.iconButton} ${styles.iconButtonDanger}`}
                             onClick={() => confirmDeleteExpense?.(expense.id, expense.name)}
                             aria-label={`Delete ${expense.name}`}
-                            title="Delete expense"
+                            title="Delete"
                           >
-                            <svg
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M3 6h18" />
-                              <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" />
-                            </svg>
+                            <Trash2 size={16} aria-hidden="true" />
                           </button>
                         </div>
                       )}

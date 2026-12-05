@@ -1,5 +1,27 @@
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from "react";
-import { LayoutDashboard, PieChart, RefreshCw, Plus, IndianRupee } from "lucide-react";
+import {
+  LayoutDashboard,
+  PieChart,
+  ArrowLeftRight,
+  Plus,
+  IndianRupee,
+  Search,
+  ArrowLeft,
+  Pencil,
+  KeyRound,
+  LogOut,
+  MonitorSmartphone,
+  Camera,
+  Trophy,
+  Layers,
+  Receipt,
+  Wallet,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Landmark,
+} from "lucide-react";
+import { formatINR, isCapitalExpense } from "./utils/currency";
 import Header from "./components/HEADER/Header";
 import Expenseform from "./components/EXPENSE FORM/Expenseform";
 import IncomeForm from "./components/INCOME/Incomeform";
@@ -20,14 +42,27 @@ const Expensechart = lazy(
   () => import("./components/EXPENSE CHART/Expensechart"),
 );
 const NAV_ITEMS = [
-  { id: "overview", icon: <LayoutDashboard size={18} />, label: "Overview" },
-  { id: "analytics", icon: <PieChart size={18} />, label: "Analytics" },
-  { id: "transactions", icon: <RefreshCw size={18} />, label: "Transactions" },
-  { id: "add-expense", icon: <Plus size={18} />, label: "Add expense" },
-  { id: "income", icon: <span style={{ fontSize: "18px", fontWeight: "bold" }}>₹</span>, label: "Income" },
+  { id: "overview", Icon: LayoutDashboard, label: "Overview", short: "Home" },
+  { id: "analytics", Icon: PieChart, label: "Analytics", short: "Analytics" },
+  { id: "add-expense", Icon: Plus, label: "Add expense", short: "Add" },
+  { id: "transactions", Icon: ArrowLeftRight, label: "Transactions", short: "Activity" },
+  { id: "income", Icon: IndianRupee, label: "Income", short: "Income" },
 ];
+
+const getInitials = (name) =>
+  (name || "EF")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+
+const resolveAvatar = (path) => (path?.startsWith("http") ? path : `${API_URL}${path}`);
+
 function App() {
   const { darkMode, toggleDarkMode } = useTheme();
+  const [includeCapital, setIncludeCapital] = useState(false);
   const [showLogoutAllModal, setShowLogoutAllModal] = useState(false);
   const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
@@ -597,7 +632,14 @@ function App() {
   };
 
   if (authChecking) {
-    return <p>Checking your session...</p>;
+    return (
+      <div className={styles.bootScreen} role="status" aria-live="polite">
+        <span className={styles.bootMark} aria-hidden="true">
+          <IndianRupee size={22} strokeWidth={2.4} />
+        </span>
+        <p>Checking your session...</p>
+      </div>
+    );
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -618,34 +660,29 @@ function App() {
 
   if (emailVerified) {
     return (
-      <div className={styles.verificationPage}>
-        <div className={styles.verificationCard}>
-          <div className={styles.verificationIcon}>✓</div>
-
-          <p className={styles.verificationEyebrow}>EXPENSEFLOW ACCOUNT</p>
-
-          <h1>Email verified!</h1>
-
+      <main className={styles.verificationPage}>
+        <section className={styles.verificationCard}>
+          <span className={styles.verificationIcon} aria-hidden="true">
+            <CheckCircle2 size={28} />
+          </span>
+          <p className={styles.eyebrow}>ExpenseFlow account</p>
+          <h1>Email verified</h1>
           <p className={styles.verificationMessage}>
-            Your email address has been verified successfully. Your account is
-            ready to use.
+            Your email address has been verified successfully. Your account is ready to use.
           </p>
-
           <button
-            className={styles.verificationButton}
+            type="button"
+            className={styles.primaryButton}
             onClick={() => {
               window.history.replaceState({}, "", "/");
               setEmailVerified(false);
             }}
           >
             Continue to sign in
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
-
-          <p className={styles.verificationFooter}>
-            ExpenseFlow · Your finances, organized.
-          </p>
-        </div>
-      </div>
+        </section>
+      </main>
     );
   }
 
@@ -654,22 +691,44 @@ function App() {
       return <Register onBackToLogin={() => setShowRegister(false)} />;
     }
 
-    return (
-      <Login onLogin={handleLogin} onRegister={() => setShowRegister(true)} />
-    );
+    return <Login onLogin={handleLogin} onRegister={() => setShowRegister(true)} />;
   }
+
+  const closeConfirmDialog = () => setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+
+  const confirmDialogElement = (
+    <ConfirmDialog
+      isOpen={confirmDialog.isOpen}
+      onClose={closeConfirmDialog}
+      onConfirm={confirmDialog.onConfirm}
+      title={confirmDialog.title}
+      message={confirmDialog.message}
+      confirmText={confirmDialog.confirmText}
+      danger={confirmDialog.danger}
+      loading={false}
+    />
+  );
+
+  const toastElement = toast.message ? (
+    <Toast message={toast.message} type={toast.type} onClose={clearToast} />
+  ) : null;
 
   if (showProfile) {
     if (showChangePassword) {
       return (
-        <div className={darkMode ? styles.dark : styles.light}>
+        <div className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}>
           <Header
             darkMode={darkMode}
             onToggleTheme={toggleDarkMode}
             onOpenProfile={() => setShowChangePassword(false)}
+            profileLabel="Back to profile"
           />
-
-          <main className={styles.main}>
+          {toastElement}
+          <main className={`${styles.main} ${styles.narrowMain}`}>
+            <button type="button" className={styles.backButton} onClick={() => setShowChangePassword(false)}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back to profile
+            </button>
             <ChangePassword
               onBack={() => setShowChangePassword(false)}
               onPasswordChanged={() => {
@@ -688,426 +747,343 @@ function App() {
 
     const profileName = user.name || "ExpenseFlow User";
     const profileEmail = user.email || "Email unavailable";
-
-    const initials = profileName
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase();
+    const initials = getInitials(profileName);
 
     return (
-      <div className={darkMode ? styles.dark : styles.light}>
+      <div className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}>
         <Header
           darkMode={darkMode}
           onToggleTheme={toggleDarkMode}
           onOpenProfile={() => setShowProfile(false)}
+          profileLabel="Dashboard"
         />
 
-        {toast.message && (
-          <Toast message={toast.message} type={toast.type} onClose={clearToast} />
-        )}
+        {toastElement}
 
-        <main className={styles.main}>
-          <section className={styles.profilePage}>
-            <header className={styles.profileHeading}>
-              <button
-                type="button"
-                className={styles.backButton}
-                onClick={() => setShowProfile(false)}
-                aria-label="Back to dashboard"
-              >
-                ← Back to dashboard
-              </button>
+        <main className={`${styles.main} ${styles.narrowMain}`}>
+          <button type="button" className={styles.backButton} onClick={() => setShowProfile(false)}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            Back to dashboard
+          </button>
 
-              <p className={styles.profileEyebrow}>ACCOUNT SETTINGS</p>
-              <h1 className={styles.profileTitle}>My profile</h1>
-              <p className={styles.profileSubtitle}>
-                Manage your personal information and account security.
-              </p>
-            </header>
+          <header className={styles.pageHeading}>
+            <p className={styles.eyebrow}>Account settings</p>
+            <h1 className={styles.pageTitle}>Your profile</h1>
+            <p className={styles.pageSubtitle}>Manage your personal details and account security.</p>
+          </header>
 
-            <section className={styles.profileHero}>
-              <div
-                className={styles.profileAvatar}
-                aria-label="Profile picture"
-              >
-                {profileImagePreview ? (
-                  <img
-                    src={profileImagePreview}
-                    alt="Selected profile preview"
-                  />
-                ) : user.profile_picture ? (
-                  <img
-                    src={
-                      user.profile_picture.startsWith("http")
-                        ? user.profile_picture
-                        : `${API_URL}${user.profile_picture}`
+          <section className={styles.profileHero} aria-label="Profile photo">
+            <div className={styles.profileAvatar}>
+              {profileImagePreview ? (
+                <img src={profileImagePreview} alt="Selected profile preview" />
+              ) : user.profile_picture ? (
+                <img src={resolveAvatar(user.profile_picture)} alt={`${profileName}'s profile`} />
+              ) : (
+                <span aria-hidden="true">{initials || "EF"}</span>
+              )}
+            </div>
+
+            <div className={styles.profileHeroInfo}>
+              <h2 className={styles.profileName}>{profileName}</h2>
+              <p className={styles.profileEmail}>{profileEmail}</p>
+            </div>
+
+            <div className={styles.profileImageControls}>
+              <label className={styles.secondaryButton}>
+                <Camera size={16} aria-hidden="true" />
+                {selectedProfileImage ? "Choose another" : "Upload photo"}
+                <input
+                  id="profile-picture"
+                  name="profilePicture"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={profileImageUploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+
+                    if (!file) return;
+
+                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                      showToast("Choose a JPG, PNG, or WEBP image.", "error");
+                      return;
                     }
-                    alt={`${profileName}'s profile`}
+
+                    if (file.size > 5 * 1024 * 1024) {
+                      showToast("Image must be 5 MB or smaller.", "error");
+                      return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setTempImageSrc(reader.result);
+                      setShowCropModal(true);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+
+              {selectedProfileImage && (
+                <button
+                  className={styles.primaryButton}
+                  type="button"
+                  disabled={profileImageUploading}
+                  onClick={handleProfilePictureUpload}
+                >
+                  {profileImageUploading ? "Uploading..." : "Save photo"}
+                </button>
+              )}
+
+              {profileImagePreview && (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => {
+                    setSelectedProfileImage(null);
+                    setProfileImagePreview("");
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+
+              {user.profile_picture && !selectedProfileImage && (
+                <button
+                  className={styles.textButtonDanger}
+                  type="button"
+                  onClick={() =>
+                    setConfirmDialog({
+                      isOpen: true,
+                      title: "Remove profile photo?",
+                      message: "Your photo will be deleted and replaced with your initials.",
+                      confirmText: "Remove photo",
+                      danger: true,
+                      onConfirm: async () => {
+                        await handleRemoveProfilePicture();
+                        closeConfirmDialog();
+                      },
+                    })
+                  }
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+          </section>
+
+          <section className={styles.settingsCard} aria-labelledby="personal-details-title">
+            <div className={styles.settingsHeading}>
+              <p className={styles.eyebrow}>Personal details</p>
+              <h2 id="personal-details-title">Profile information</h2>
+            </div>
+
+            <div className={styles.settingsRow}>
+              <div className={styles.settingsMeta}>
+                <label htmlFor="profile-name-input" className={styles.settingsLabel}>
+                  Full name
+                </label>
+                {isEditingName ? (
+                  <input
+                    id="profile-name-input"
+                    type="text"
+                    className={styles.inlineInput}
+                    value={editedProfileName}
+                    onChange={(e) => setEditedProfileName(e.target.value)}
+                    maxLength={80}
+                    autoFocus
+                    disabled={profileSaving}
+                    aria-invalid={!editedProfileName.trim()}
+                    aria-describedby={!editedProfileName.trim() ? "profile-name-error" : undefined}
                   />
                 ) : (
-                  initials || "EF"
+                  <span className={styles.settingsValue}>{user.name || "ExpenseFlow User"}</span>
+                )}
+                {isEditingName && !editedProfileName.trim() && (
+                  <span id="profile-name-error" className={styles.inlineError} role="alert">
+                    Name cannot be empty.
+                  </span>
                 )}
               </div>
 
-              <div className={styles.profileHeroInfo}>
-                <h2 className={styles.profileName}>{profileName}</h2>
-                <p className={styles.profileEmail}>{profileEmail}</p>
-              </div>
-
-              <div className={styles.profileImageControls}>
-                <label className={styles.profileButton}>
-                  {selectedProfileImage ? "Choose another" : "Upload photo"}
-
-                  <input
-                    id="profile-picture"
-                    name="profilePicture"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    hidden
-                    disabled={profileImageUploading}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-
-                      if (!file) return;
-
-                      if (
-                        !["image/jpeg", "image/png", "image/webp"].includes(
-                          file.type,
-                        )
-                      ) {
-                        showToast("Choose a JPG, PNG, or WEBP image.", "error");
-                        return;
-                      }
-
-                      if (file.size > 5 * 1024 * 1024) {
-                        showToast("Image must be 5 MB or smaller.", "error");
-                        return;
-                      }
-
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        setTempImageSrc(reader.result);
-                        setShowCropModal(true);
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                </label>
-
-                {selectedProfileImage && (
-                  <button
-                    className={`${styles.profileButton} ${styles.profileButtonPrimary}`}
-                    type="button"
-                    disabled={profileImageUploading}
-                    onClick={handleProfilePictureUpload}
-                  >
-                    {profileImageUploading ? "Uploading..." : "Save photo"}
-                  </button>
-                )}
-
-                {profileImagePreview && (
+              {!isEditingName ? (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => {
+                    setEditedProfileName(user.name || "");
+                    setIsEditingName(true);
+                  }}
+                  aria-label="Edit full name"
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                  Edit
+                </button>
+              ) : (
+                <div className={styles.inlineActions}>
                   <button
                     type="button"
-                    className={styles.cancelButton}
-                    onClick={() => {
-                      setSelectedProfileImage(null);
-                      setProfileImagePreview("");
-                    }}
+                    className={styles.textButton}
+                    onClick={() => setIsEditingName(false)}
+                    disabled={profileSaving}
                   >
                     Cancel
                   </button>
-                )}
-
-                {user.profile_picture && !selectedProfileImage && (
                   <button
-                    className={styles.profileButton}
                     type="button"
-                    onClick={handleRemoveProfilePicture}
+                    className={styles.primaryButton}
+                    onClick={async (e) => {
+                      await handleProfileUpdate(e);
+                    }}
+                    disabled={profileSaving || !editedProfileName.trim()}
                   >
-                    Remove photo
+                    {profileSaving ? "Saving..." : "Save"}
                   </button>
-                )}
-              </div>
-            </section>
-
-            <section className={styles.profileCard}>
-              <div className={styles.profileCardHeading}>
-                <div>
-                  <p className={styles.profileEyebrow}>PERSONAL DETAILS</p>
-                  <h2>Profile information</h2>
                 </div>
+              )}
+            </div>
+
+            <div className={styles.settingsRow}>
+              <div className={styles.settingsMeta}>
+                <span className={styles.settingsLabel}>Email</span>
+                <span className={styles.settingsValue}>{profileEmail}</span>
               </div>
-
-              <div className={styles.inlineProfileDetails}>
-                <div className={styles.profileFieldRow}>
-                  <div className={styles.profileFieldMeta}>
-                    <label>Full name</label>
-                    {isEditingName ? (
-                      <input
-                        type="text"
-                        className={styles.inlineNameInput}
-                        value={editedProfileName}
-                        onChange={(e) => setEditedProfileName(e.target.value)}
-                        maxLength={80}
-                        autoFocus
-                        disabled={profileSaving}
-                      />
-                    ) : (
-                      <span className={styles.profileValueText}>
-                        {user.name || "ExpenseFlow User"}
-                      </span>
-                    )}
-                  </div>
-
-                  {!isEditingName ? (
-                    <button
-                      type="button"
-                      className={styles.pencilEditBtn}
-                      onClick={() => {
-                        setEditedProfileName(user.name || "");
-                        setIsEditingName(true);
-                      }}
-                      aria-label="Edit name"
-                    >
-                      ✏️ Edit
-                    </button>
-                  ) : (
-                    <div className={styles.inlineActionRow}>
-                      <button
-                        type="button"
-                        className={styles.cancelButtonInline}
-                        onClick={() => setIsEditingName(false)}
-                        disabled={profileSaving}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.saveButtonInline}
-                        onClick={async (e) => {
-                          await handleProfileUpdate(e);
-                          if (!profileSaving) setIsEditingName(false);
-                        }}
-                        disabled={profileSaving}
-                      >
-                        {profileSaving ? "Saving..." : "Save"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section className={styles.profileCard}>
-              <div className={styles.profileCardHeading}>
-                <div>
-                  <p className={styles.profileEyebrow}>ACCOUNT SECURITY</p>
-                  <h2>Security settings</h2>
-                </div>
-              </div>
-
-              <div className={styles.securityRow}>
-                <div>
-                  <strong>Password</strong>
-                  <p>Update your password to keep your account secure.</p>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.profileButton}
-                  onClick={() => setShowChangePassword(true)}
-                >
-                  Change password
-                </button>
-              </div>
-
-              <div className={styles.securityRow}>
-                <div>
-                  <strong>Active sessions</strong>
-                  <p>Sign out from all devices where your account is active.</p>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.dangerButton}
-                  onClick={() => setShowLogoutAllModal(true)}
-                >
-                  Log out all devices
-                </button>
-              </div>
-
-              <div className={styles.securityRow}>
-                <div>
-                  <strong>Sign out</strong>
-                  <p>Sign out of your current session.</p>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.dangerButton}
-                  onClick={handleLogout}
-                >
-                  Log out
-                </button>
-              </div>
-            </section>
-
-            {showLogoutAllModal && (
-              <div className={styles.modalOverlay}>
-                <section className={styles.confirmModal}>
-                  <h2>Log out from all devices?</h2>
-                  <p>
-                    This will end all active sessions associated with your
-                    account.
-                  </p>
-
-                  <div className={styles.profileButtonRow}>
-                    <button
-                      type="button"
-                      className={styles.profileButton}
-                      onClick={() => setShowLogoutAllModal(false)}
-                    >
-                      Cancel
-                    </button>
-
-                    <button
-                      type="button"
-                      className={styles.dangerButton}
-                      disabled={loggingOutAll}
-                      onClick={async () => {
-                        setLoggingOutAll(true);
-                        await handleLogoutAll();
-                        setLoggingOutAll(false);
-                        setShowLogoutAllModal(false);
-                      }}
-                    >
-                      {loggingOutAll ? "Logging out..." : "Yes, log out"}
-                    </button>
-                  </div>
-                </section>
-              </div>
-            )}
-            {showCropModal && (
-              <ProfileCropModal
-                imgSrc={tempImageSrc}
-                onCancel={() => {
-                  setShowCropModal(false);
-                  setTempImageSrc("");
-                }}
-                onCropComplete={(croppedFile) => {
-                  setSelectedProfileImage(croppedFile);
-                  setProfileImagePreview(URL.createObjectURL(croppedFile));
-                  setShowCropModal(false);
-                  setTempImageSrc("");
-                }}
-              />
-            )}
-
-            <footer className={styles.profileFooter}>
-              <p className={styles.profileCardDescription}>
-                ExpenseFlow · Your finances, organized.
-              </p>
-            </footer>
+            </div>
           </section>
+
+          <section className={styles.settingsCard} aria-labelledby="security-title">
+            <div className={styles.settingsHeading}>
+              <p className={styles.eyebrow}>Account security</p>
+              <h2 id="security-title">Security</h2>
+            </div>
+
+            <div className={styles.settingsRow}>
+              <span className={styles.settingsIcon} aria-hidden="true">
+                <KeyRound size={18} />
+              </span>
+              <div className={styles.settingsMeta}>
+                <strong className={styles.settingsValue}>Password</strong>
+                <p className={styles.settingsHint}>Update your password to keep your account secure.</p>
+              </div>
+              <button type="button" className={styles.secondaryButton} onClick={() => setShowChangePassword(true)}>
+                Change password
+              </button>
+            </div>
+
+            <div className={styles.settingsRow}>
+              <span className={styles.settingsIcon} aria-hidden="true">
+                <MonitorSmartphone size={18} />
+              </span>
+              <div className={styles.settingsMeta}>
+                <strong className={styles.settingsValue}>Active sessions</strong>
+                <p className={styles.settingsHint}>Sign out from every device where your account is active.</p>
+              </div>
+              <button type="button" className={styles.dangerButton} onClick={() => setShowLogoutAllModal(true)}>
+                Log out all devices
+              </button>
+            </div>
+
+            <div className={styles.settingsRow}>
+              <span className={styles.settingsIcon} aria-hidden="true">
+                <LogOut size={18} />
+              </span>
+              <div className={styles.settingsMeta}>
+                <strong className={styles.settingsValue}>Sign out</strong>
+                <p className={styles.settingsHint}>Sign out of this session only.</p>
+              </div>
+              <button type="button" className={styles.secondaryButton} onClick={handleLogout}>
+                Log out
+              </button>
+            </div>
+          </section>
+
+          <ConfirmDialog
+            isOpen={showLogoutAllModal}
+            onClose={() => setShowLogoutAllModal(false)}
+            onConfirm={async () => {
+              setLoggingOutAll(true);
+              await handleLogoutAll();
+              setLoggingOutAll(false);
+              setShowLogoutAllModal(false);
+            }}
+            title="Log out from all devices?"
+            message="This will end every active session associated with your account, including this one."
+            confirmText={loggingOutAll ? "Logging out..." : "Yes, log out"}
+            danger
+            loading={loggingOutAll}
+          />
+
+          {confirmDialogElement}
+
+          {showCropModal && (
+            <ProfileCropModal
+              imgSrc={tempImageSrc}
+              onCancel={() => {
+                setShowCropModal(false);
+                setTempImageSrc("");
+              }}
+              onCropComplete={(croppedFile) => {
+                setSelectedProfileImage(croppedFile);
+                setProfileImagePreview(URL.createObjectURL(croppedFile));
+                setShowCropModal(false);
+                setTempImageSrc("");
+              }}
+            />
+          )}
+
+          <footer className={styles.footer}>ExpenseFlow · Your finances, organized.</footer>
         </main>
       </div>
     );
   }
 
-  const totalSpent = expenses.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0,
-  );
+  const statExpenses = includeCapital ? expenses : expenses.filter((item) => !isCapitalExpense(item));
+  const capitalCount = expenses.filter((item) => isCapitalExpense(item)).length;
 
-  const largestExpense = expenses.reduce(
-    (largest, item) =>
-      Number(item.amount) > Number(largest?.amount || 0) ? item : largest,
+  const totalSpent = statExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+
+  const largestExpense = statExpenses.reduce(
+    (largest, item) => (Number(item.amount) > Number(largest?.amount || 0) ? item : largest),
     null,
   );
 
-  const categoryCount = new Set(expenses.map((item) => item.category)).size;
+  const categoryCount = new Set(statExpenses.map((item) => item.category)).size;
 
-  const totalIncome = income.reduce(
-    (total, item) => total + Number(item.amount),
-    0,
-  );
-
+  const totalIncome = income.reduce((total, item) => total + Number(item.amount), 0);
   const monthlyIncome = Number(incomeSummary?.summary?.monthly_income ?? 0);
-
   const incomeTransactionCount = income.length;
-
-  const formattedIncome = totalIncome.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  });
-
-  const formattedMonthlyIncome = monthlyIncome.toLocaleString("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  });
-
-  const formattedTotal = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(totalSpent);
 
   const now = new Date();
   const monthlySpent = expenses
     .filter((item) => {
       if (!item.created_at) return false;
       const d = new Date(item.created_at);
-      const isThisMonth =
-        d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear();
-
-      // Explicitly check that it is NOT a capital expense
-      const isCapital =
-        item.is_capital_expense === true || item.is_capital_expense === "true";
-
-      return isThisMonth && !isCapital;
+      const isThisMonth = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      return isThisMonth && !isCapitalExpense(item);
     })
     .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  // Calculate previous month's operating expenses for comparison
+
   const lastMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastMonthSpent = expenses
     .filter((item) => {
       if (!item.created_at) return false;
       const d = new Date(item.created_at);
       const isLastMonth =
-        d.getMonth() === lastMonthDate.getMonth() &&
-        d.getFullYear() === lastMonthDate.getFullYear();
-      const isCapital =
-        item.is_capital_expense === true || item.is_capital_expense === "true";
-      return isLastMonth && !isCapital;
+        d.getMonth() === lastMonthDate.getMonth() && d.getFullYear() === lastMonthDate.getFullYear();
+      return isLastMonth && !isCapitalExpense(item);
     })
     .reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   const spendingDiff = monthlySpent - lastMonthSpent;
   const spendingPercentChange =
-    lastMonthSpent > 0
-      ? Math.round((Math.abs(spendingDiff) / lastMonthSpent) * 100)
-      : 0;
-  const formattedMonthlySpent = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(monthlySpent);
+    lastMonthSpent > 0 ? Math.round((Math.abs(spendingDiff) / lastMonthSpent) * 100) : 0;
   const greetingName = (user.name || "there").trim().split(/\s+/)[0];
+  const netThisMonth = monthlyIncome - monthlySpent;
 
   const filteredexpenses = expenses.filter((expense) => {
-    const matchesSearch = expense.name
-      .toLowerCase()
-      .includes(searchterm.toLowerCase());
-
-    const matchesCategory =
-      filterCategory === "All" || expense.category === filterCategory;
+    const matchesSearch = expense.name.toLowerCase().includes(searchterm.toLowerCase());
+    const matchesCategory = filterCategory === "All" || expense.category === filterCategory;
 
     let matchesDate = true;
     if (expense.created_at) {
@@ -1119,7 +1095,6 @@ function App() {
           expenseDate.getMonth() === now.getMonth() &&
           expenseDate.getFullYear() === now.getFullYear();
       } else if (dateRangeFilter === "thisWeek") {
-        // Start of current week (Monday)
         const startOfWeek = new Date(now);
         const day = startOfWeek.getDay();
         const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
@@ -1128,8 +1103,7 @@ function App() {
         matchesDate = expenseDate >= startOfWeek;
       } else if (dateRangeFilter === "thisMonth") {
         matchesDate =
-          expenseDate.getMonth() === now.getMonth() &&
-          expenseDate.getFullYear() === now.getFullYear();
+          expenseDate.getMonth() === now.getMonth() && expenseDate.getFullYear() === now.getFullYear();
       } else if (dateRangeFilter === "last30") {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(now.getDate() - 30);
@@ -1154,235 +1128,240 @@ function App() {
     sortedExpenses.sort((a, b) => b.name.localeCompare(a.name));
   }
 
+  const DATE_RANGE_LABELS = {
+    all: "All time",
+    today: "Today",
+    thisWeek: "This week",
+    thisMonth: "This month",
+    last30: "Last 30 days",
+    thisYear: "This year",
+  };
+
+  const openProfile = () => {
+    setEditedProfileName(user.name || "");
+    setShowProfile(true);
+  };
+
   return (
-    <div
-      className={`${darkMode ? styles.dark : styles.light} ${styles.appShell}`}
-    >
-      <aside className={styles.sidebar}>
+    <div className={`${darkMode ? styles.dark : styles.light} ${styles.appShell}`}>
+      <a href="#main-content" className={styles.skipLink}>
+        Skip to content
+      </a>
+
+      <aside className={styles.sidebar} aria-label="Sidebar">
         <button
           type="button"
           className={styles.sidebarBrand}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="ExpenseFlow, scroll to top"
         >
+          <span className={styles.brandMark} aria-hidden="true">
+            <IndianRupee size={16} strokeWidth={2.4} />
+          </span>
           <span>
-            Expense<span>Flow</span>
+            Expense<span className={styles.brandAccent}>Flow</span>
           </span>
         </button>
 
-        <p className={styles.sidebarLabel}>WORKSPACE</p>
-
         <nav className={styles.sideNav} aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
+          {NAV_ITEMS.map(({ id, Icon, label }) => (
             <a
-              key={item.id}
-              href={`#${item.id}`}
-              className={`${styles.navLink} ${
-                activeSection === item.id ? styles.navActive : ""
-              }`}
-              aria-current={activeSection === item.id ? "location" : undefined}
-              onClick={() => handleNavClick(item.id)}
+              key={id}
+              href={`#${id}`}
+              className={`${styles.navLink} ${activeSection === id ? styles.navActive : ""}`}
+              aria-current={activeSection === id ? "location" : undefined}
+              onClick={() => handleNavClick(id)}
             >
-              {item.icon} {item.label}
+              <Icon size={18} aria-hidden="true" />
+              {label}
             </a>
           ))}
         </nav>
 
-        <div className={styles.sidebarBottom}>
-          <button
-            type="button"
-            className={styles.sideProfile}
-            onClick={() => {
-              setEditedProfileName(user.name || "");
-              setShowProfile(true);
-            }}
-          >
-            {user?.profile_picture ? (
-              <img
-                src={
-                  user.profile_picture.startsWith("http")
-                    ? user.profile_picture
-                    : `${API_URL}${user.profile_picture}`
-                }
-                alt={`${user.name || "User"} profile`}
-                className={styles.sidebarProfileImg}
-              />
-            ) : (
-              <span className={styles.sideAvatar}>
-                {(user?.name || "EF")
-                  .trim()
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((x) => x[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-            )}
-
-            <span className={styles.sideUser}>
-              <strong>{user?.name || "My account"}</strong>
-              <small>Personal account</small>
+        <button type="button" className={styles.sideProfile} onClick={openProfile}>
+          {user?.profile_picture ? (
+            <img src={resolveAvatar(user.profile_picture)} alt="" className={styles.sideAvatarImg} />
+          ) : (
+            <span className={styles.sideAvatar} aria-hidden="true">
+              {getInitials(user?.name)}
             </span>
-
-            <span className={styles.sideMore}>···</span>
-          </button>
-        </div>
+          )}
+          <span className={styles.sideUser}>
+            <strong>{user?.name || "My account"}</strong>
+            <small>View profile</small>
+          </span>
+          <ChevronRight size={16} aria-hidden="true" className={styles.sideChevron} />
+        </button>
       </aside>
 
       <div className={styles.workspace}>
-        <Header
-          darkMode={darkMode}
-          onToggleTheme={toggleDarkMode}
-          onOpenProfile={() => {
-            setEditedProfileName(user.name || "");
-            setShowProfile(true);
-          }}
-          compact
-        />
+        <Header darkMode={darkMode} onToggleTheme={toggleDarkMode} onOpenProfile={openProfile} compact />
 
-        {toast.message && (
-          <Toast message={toast.message} type={toast.type} onClose={clearToast} />
-        )}
+        {toastElement}
 
-        <main className={styles.main}>
-          <section id="overview" className={styles.dashboardHeading}>
-            <div>
-              <h1 className={styles.dashboardTitle}>
-                Good to see you, {greetingName} {"!"}
-              </h1>
+        <main id="main-content" className={styles.main}>
+          <section id="overview" className={styles.overview} aria-labelledby="overview-title">
+            <div className={styles.overviewHeading}>
+              <div>
+                <p className={styles.eyebrow}>
+                  {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
+                </p>
+                <h1 id="overview-title" className={styles.pageTitle}>
+                  Good to see you, {greetingName}.
+                </h1>
+              </div>
 
-              <p className={styles.dashboardSubtitle}>
-                Here's what's happening with your money.
-              </p>
+              <label className={styles.capitalToggle}>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className={styles.switchInput}
+                  checked={includeCapital}
+                  onChange={(e) => setIncludeCapital(e.target.checked)}
+                  aria-describedby="capital-toggle-hint"
+                />
+                <span className={styles.switchTrack} aria-hidden="true">
+                  <span className={styles.switchThumb} />
+                </span>
+                <span className={styles.toggleText}>
+                  <strong>Include capital assets</strong>
+                  <small id="capital-toggle-hint">
+                    {capitalCount > 0
+                      ? `${capitalCount} ${capitalCount === 1 ? "asset" : "assets"} such as cars or investments`
+                      : "Cars, investments and other big buys"}
+                  </small>
+                </span>
+              </label>
+            </div>
+
+            <div className={styles.overviewGrid}>
+              <BudgetCard totalSpent={monthlySpent} showToast={showToast} />
+
+              <div className={styles.statGrid} aria-label="Expense summary">
+                <article className={styles.statCard}>
+                  <div className={styles.statTop}>
+                    <span>{includeCapital ? "Total spent" : "Operating spend"}</span>
+                    <span className={styles.statIcon} aria-hidden="true">
+                      <IndianRupee size={16} />
+                    </span>
+                  </div>
+                  <strong className={styles.statValue}>{formatINR(totalSpent, { whole: true })}</strong>
+                  <span
+                    className={`${styles.statFoot} ${
+                      lastMonthSpent === 0 ? "" : spendingDiff <= 0 ? styles.trendGood : styles.trendBad
+                    }`}
+                  >
+                    {lastMonthSpent === 0
+                      ? `${formatINR(monthlySpent, { whole: true })} this month`
+                      : `${spendingPercentChange}% ${spendingDiff <= 0 ? "less" : "more"} than last month`}
+                  </span>
+                </article>
+
+                <article className={styles.statCard}>
+                  <div className={styles.statTop}>
+                    <span>Net this month</span>
+                    <span className={styles.statIcon} aria-hidden="true">
+                      <Wallet size={16} />
+                    </span>
+                  </div>
+                  <strong className={`${styles.statValue} ${netThisMonth < 0 ? styles.negative : ""}`}>
+                    {formatINR(netThisMonth, { whole: true })}
+                  </strong>
+                  <span className={styles.statFoot}>
+                    {formatINR(monthlyIncome, { whole: true })} in · {formatINR(monthlySpent, { whole: true })} out
+                  </span>
+                </article>
+
+                <article className={styles.statCard}>
+                  <div className={styles.statTop}>
+                    <span>Transactions</span>
+                    <span className={styles.statIcon} aria-hidden="true">
+                      <Receipt size={16} />
+                    </span>
+                  </div>
+                  <strong className={styles.statValue}>{statExpenses.length}</strong>
+                  <span className={styles.statFoot}>
+                    {categoryCount} of {categories.length} categories used
+                  </span>
+                </article>
+
+                <article className={styles.statCard}>
+                  <div className={styles.statTop}>
+                    <span>Largest expense</span>
+                    <span className={styles.statIcon} aria-hidden="true">
+                      <Trophy size={16} />
+                    </span>
+                  </div>
+                  <strong className={styles.statValue}>
+                    {formatINR(largestExpense ? largestExpense.amount : 0, { whole: true })}
+                  </strong>
+                  <span className={styles.statFoot}>
+                    {largestExpense ? `${largestExpense.name} · ${largestExpense.category}` : "Add your first expense"}
+                  </span>
+                </article>
+              </div>
             </div>
           </section>
-          <BudgetCard totalSpent={monthlySpent} />
-          <section className={styles.statGrid} aria-label="Expense summary">
-            <article className={`${styles.statCard} ${styles.statPrimary}`}>
-              <div className={styles.statTop}>
-                <span>Total expenses</span>
-                <span className={styles.statIcon} style={{ background: "var(--surface-muted)", color: "var(--text-primary)", border: "1px solid var(--border)" }}><IndianRupee size={16} /></span>
-              </div>
 
-              <strong>{formattedTotal}</strong>
-              <small>All recorded spending</small>
-              <span
-                className={styles.statFoot}
-                style={{ color: spendingDiff <= 0 ? "#20C58A" : "#EF4444" }}
-              >
-                {lastMonthSpent === 0
-                  ? `${formattedMonthlySpent} spent this month`
-                  : `${spendingPercentChange}% ${spendingDiff <= 0 ? "less" : "more"} than last month`}
-              </span>
-            </article>
-
-            <article className={styles.statCard}>
-              <div className={styles.statTop}>
-                <span>Transactions</span>
-                <span className={styles.statIcon}><RefreshCw size={16} /></span>
-              </div>
-
-              <strong>{expenses.length}</strong>
-              <small>Expenses recorded</small>
-              <span className={styles.statFoot}>Across your account</span>
-            </article>
-
-            <article className={styles.statCard}>
-              <div className={styles.statTop}>
-                <span>Categories used</span>
-                <span className={styles.statIcon}>◈</span>
-              </div>
-
-              <strong>{categoryCount}</strong>
-              <small>Spending categories</small>
-              <span className={styles.statFoot}>
-                {categories.length} categories available
-              </span>
-            </article>
-
-            <article className={styles.statCard}>
-              <div className={styles.statTop}>
-                <span>Largest expense</span>
-                <span className={styles.statIcon}><IndianRupee size={16} /></span>
-              </div>
-
-              <strong>
-                {largestExpense
-                  ? new Intl.NumberFormat("en-IN", {
-                      style: "currency",
-                      currency: "INR",
-                      maximumFractionDigits: 0,
-                    }).format(Number(largestExpense.amount))
-                  : "₹0"}
-              </strong>
-
-              <small>{largestExpense?.name || "No expenses yet"}</small>
-
-              <span className={styles.statFoot}>
-                {largestExpense?.category || "Add your first expense"}
-              </span>
-            </article>
-          </section>
-
-          <section id="analytics" className={styles.analyticsGrid}>
+          <section id="analytics" className={styles.splitGrid} aria-label="Analytics and new expense">
             <div className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
-                  <p className={styles.panelEyebrow}>SPENDING OVERVIEW</p>
+                  <p className={styles.eyebrow}>Spending overview</p>
                   <h2>Where your money goes</h2>
                 </div>
                 <span className={styles.panelBadge}>
-                  {dateRangeFilter === "all"
-                    ? "All-time breakdown"
-                    : `Filtered (${dateRangeFilter})`}
+                  <CalendarDays size={14} aria-hidden="true" />
+                  {DATE_RANGE_LABELS[dateRangeFilter] || "Filtered"}
                 </span>
               </div>
 
               <Suspense
                 fallback={
-                  <div style={{ minHeight: 280 }} aria-busy="true">
-                    Loading chart…
+                  <div className={styles.chartFallback} aria-busy="true">
+                    <span className={styles.chartFallbackRing} />
+                    <span className="sr-only">Loading chart</span>
                   </div>
                 }
               >
-                <Expensechart expenses={filteredexpenses} />
+                <Expensechart expenses={filteredexpenses} includeCapital={includeCapital} />
               </Suspense>
             </div>
 
-            {/* Right Column: Add Transaction & Category Manager */}
-            <div className={styles.panel}>
+            <div className={styles.panel} id="add-expense">
               <div className={styles.panelHeading}>
                 <div>
-                  <h2>Add a transaction</h2>
+                  <p className={styles.eyebrow}>New entry</p>
+                  <h2>Add an expense</h2>
                 </div>
               </div>
-
-              <div id="add-expense">
-                <Expenseform
-                  categories={categories}
-                  setExpenses={setExpenses}
-                />
-              </div>
+              <Expenseform categories={categories} setExpenses={setExpenses} showToast={showToast} />
             </div>
           </section>
-          <section id="transactions" className={styles.transactionsSection}>
+
+          <section id="transactions" className={styles.section} aria-labelledby="transactions-title">
             <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.panelEyebrow}>YOUR ACTIVITY</p>
-                <h2>Recent transactions</h2>
-                <p>Review, search and manage your expenses.</p>
-              </div>
+              <p className={styles.eyebrow}>Your activity</p>
+              <h2 id="transactions-title">Transactions</h2>
+              <p>Search, filter and manage every expense.</p>
             </div>
 
-            <div className={styles.controls}>
-              <input
-                id="expense-search"
-                name="expenseSearch"
-                className={styles.searchinput}
-                type="search"
-                placeholder="Search expenses..."
-                value={searchterm}
-                onChange={(e) => setsearchterm(e.target.value)}
-              />
+            <div className={styles.controls} role="search">
+              <div className={styles.searchWrap}>
+                <Search size={16} className={styles.searchIcon} aria-hidden="true" />
+                <label htmlFor="expense-search" className="sr-only">
+                  Search expenses
+                </label>
+                <input
+                  id="expense-search"
+                  name="expenseSearch"
+                  className={styles.searchinput}
+                  type="search"
+                  placeholder="Search expenses"
+                  value={searchterm}
+                  onChange={(e) => setsearchterm(e.target.value)}
+                />
+              </div>
 
               <select
                 id="expense-sort"
@@ -1390,6 +1369,7 @@ function App() {
                 className={styles.sort}
                 value={sortoption}
                 onChange={(e) => setsortoption(e.target.value)}
+                aria-label="Sort expenses"
               >
                 <option value="">Default order</option>
                 <option value="amountAsc">Amount: low to high</option>
@@ -1407,14 +1387,9 @@ function App() {
                 aria-label="Filter expenses by category"
               >
                 <option value="All">All categories</option>
-
                 {categories.map((category) => {
-                  const categoryName =
-                    typeof category === "string" ? category : category.name;
-
-                  const categoryId =
-                    typeof category === "string" ? category : category.id;
-
+                  const categoryName = typeof category === "string" ? category : category.name;
+                  const categoryId = typeof category === "string" ? category : category.id;
                   return (
                     <option key={categoryId} value={categoryName}>
                       {categoryName}
@@ -1422,6 +1397,7 @@ function App() {
                   );
                 })}
               </select>
+
               <select
                 id="expense-date-filter"
                 name="expenseDateFilter"
@@ -1460,86 +1436,97 @@ function App() {
               showToast={showToast}
             />
           </section>
-          <section id="income" className={styles.transactionsSection}>
+
+          <section id="income" className={styles.section} aria-labelledby="income-title">
             <div className={styles.sectionHeading}>
-              <div>
-                <p className={styles.panelEyebrow}>YOUR FINANCES</p>
-                <h2>Income overview</h2>
-                <p>Monitor your earnings and income sources.</p>
-              </div>
+              <p className={styles.eyebrow}>Your earnings</p>
+              <h2 id="income-title">Income</h2>
+              <p>Track salary and every other source of money coming in.</p>
             </div>
 
             <div className={styles.incomeSummaryGrid}>
               <div className={styles.incomeSummaryCard}>
+                <span className={styles.statIcon} aria-hidden="true">
+                  <Landmark size={16} />
+                </span>
                 <p>Total income</p>
-                <h3>{formattedIncome}</h3>
+                <strong>{formatINR(totalIncome)}</strong>
                 <span>All-time earnings</span>
               </div>
-
               <div className={styles.incomeSummaryCard}>
-                <p>Monthly income</p>
-                <h3>{formattedMonthlyIncome}</h3>
+                <span className={styles.statIcon} aria-hidden="true">
+                  <CalendarDays size={16} />
+                </span>
+                <p>This month</p>
+                <strong>{formatINR(monthlyIncome)}</strong>
                 <span>Earned this month</span>
               </div>
-
               <div className={styles.incomeSummaryCard}>
-                <p>Income transactions</p>
-                <h3>{incomeTransactionCount}</h3>
-                <span>Recorded entries</span>
+                <span className={styles.statIcon} aria-hidden="true">
+                  <Layers size={16} />
+                </span>
+                <p>Entries</p>
+                <strong>{incomeTransactionCount}</strong>
+                <span>Recorded income transactions</span>
               </div>
             </div>
 
-            <div className={styles.analyticsGrid}>
+            <div className={styles.splitGrid}>
               <div className={styles.panel}>
                 <div className={styles.panelHeading}>
                   <div>
-                    <p className={styles.panelEyebrow}>NEW ENTRY</p>
+                    <p className={styles.eyebrow}>New entry</p>
                     <h2>Add income</h2>
                   </div>
                 </div>
-                <IncomeForm
-                  categories={incomeCategories}
-                  setIncome={setIncome}
-                />
+                <IncomeForm categories={incomeCategories} setIncome={setIncome} showToast={showToast} />
               </div>
 
-              <div>
-                <IncomeList
-                  income={income}
-                  categories={incomeCategories}
-                  confirmDeleteIncome={confirmDeleteIncome}
-                  editingId={incomeEditingId}
-                  startEditing={startIncomeEditing}
-                  saveIncome={saveIncome}
-                  editedName={incomeEditedName}
-                  setEditedName={setIncomeEditedName}
-                  editedAmount={incomeEditedAmount}
-                  setEditedAmount={setIncomeEditedAmount}
-                  editedCategory={incomeEditedCategory}
-                  setEditedCategory={setIncomeEditedCategory}
-                  incomeLoading={incomeLoading}
-                  incomeError={incomeError}
-                  onCancelEdit={() => setIncomeEditingId(null)}
-                />
-              </div>
+              <IncomeList
+                income={income}
+                categories={incomeCategories}
+                confirmDeleteIncome={confirmDeleteIncome}
+                editingId={incomeEditingId}
+                startEditing={startIncomeEditing}
+                saveIncome={saveIncome}
+                editedName={incomeEditedName}
+                setEditedName={setIncomeEditedName}
+                editedAmount={incomeEditedAmount}
+                setEditedAmount={setIncomeEditedAmount}
+                editedCategory={incomeEditedCategory}
+                setEditedCategory={setIncomeEditedCategory}
+                incomeLoading={incomeLoading}
+                incomeError={incomeError}
+                onCancelEdit={() => setIncomeEditingId(null)}
+              />
             </div>
           </section>
-          <footer className={styles.dashboardFooter}>
-            ExpenseFlow <span>·</span> Your finances, organized.
-          </footer>
+
+          <footer className={styles.footer}>ExpenseFlow · Your finances, organized.</footer>
         </main>
       </div>
 
-      <ConfirmDialog
-        isOpen={confirmDialog.isOpen}
-        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
-        onConfirm={confirmDialog.onConfirm}
-        title={confirmDialog.title}
-        message={confirmDialog.message}
-        confirmText={confirmDialog.confirmText}
-        danger={confirmDialog.danger}
-        loading={false}
-      />
+      <nav className={styles.bottomNav} aria-label="Mobile navigation">
+        {NAV_ITEMS.map(({ id, Icon, short, label }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            className={`${styles.bottomLink} ${id === "add-expense" ? styles.bottomAdd : ""} ${
+              activeSection === id ? styles.bottomActive : ""
+            }`}
+            aria-current={activeSection === id ? "location" : undefined}
+            aria-label={label}
+            onClick={() => handleNavClick(id)}
+          >
+            <span className={styles.bottomIcon} aria-hidden="true">
+              <Icon size={20} />
+            </span>
+            <span className={styles.bottomLabel}>{short}</span>
+          </a>
+        ))}
+      </nav>
+
+      {confirmDialogElement}
     </div>
   );
 }

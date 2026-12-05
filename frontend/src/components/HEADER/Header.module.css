@@ -1,252 +1,120 @@
 .header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    width: 100%;
-    background: var(--surface);
-    color: var(--text);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.035);
-    backdrop-filter: blur(18px);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--border);
 }
 
 .inner {
-    width: 100%;
-    max-width: 1320px;
-    min-height: 66px;
-    margin: 0 auto;
-    padding: 0 32px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
+  max-width: 1240px;
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    flex: 0 0 auto;
-    min-width: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-sm);
+  color: var(--text);
 }
 
-.brandIcon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-    border-radius: 13px;
-    background: var(--accent);
-    color: #06251a;
-}
-
-.brandText {
-    display: flex;
-    flex-direction: column;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-size: 1.28rem;
-    font-weight: 750;
-    letter-spacing: -0.7px;
-    line-height: 1.2;
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .brandName {
-    display: inline-block;
-    white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
 }
 
 .brandAccent {
-    color: var(--accent);
-}
-
-.tagline {
-    margin-top: 5px;
-    color: var(--text-muted);
-    font-size: 0.63rem;
-    font-weight: 700;
-    letter-spacing: 1.55px;
+  color: var(--primary);
 }
 
 .actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconButton,
+.profileButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.iconButton {
+  width: 40px;
 }
 
 .profileButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-height: 42px;
-    padding: 0 15px;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    background: var(--surface-muted);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 650;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease,
-        transform 0.2s ease;
+  padding: 0 16px 0 12px;
 }
 
-.profileIcon {
-    display: grid;
-    place-items: center;
-    color: var(--accent);
-}
-
-.profileArrow {
-    color: var(--text-muted);
-    font-size: 0.95rem;
-}
-
+.iconButton:hover,
 .profileButton:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    transform: translateY(-1px);
+  border-color: var(--border-strong);
+  background: var(--surface-2);
 }
 
-.toggle {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
+.iconButton:active,
+.profileButton:active {
+  transform: scale(0.97);
+}
+
+/* In the dashboard the sidebar carries the brand on wide screens */
+@media (min-width: 1024px) {
+  .compact .brand {
+    visibility: hidden;
+  }
+  .compact .inner {
+    padding: 0 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .profileLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .profileButton {
+    width: 40px;
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    background: var(--surface-muted);
-    color: var(--text);
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.toggle:hover {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-}
-
-.brand:focus-visible,
-.profileButton:focus-visible,
-.toggle:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-}
-
-/* Compact workspace top bar */
-.compact .brand {
-    display: none;
-}
-
-.header:has(.compact) {
-    min-height: 66px;
-}
-
-@media (max-width: 700px) {
-    .inner {
-        min-height: 60px;
-        padding: 0 16px;
-        gap: 12px;
-    }
-
-    .brand {
-        gap: 8px;
-    }
-
-    .brandIcon {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-    }
-
-    .brandText {
-        font-size: 1.1rem;
-        letter-spacing: -0.6px;
-    }
-
-    .tagline {
-        font-size: 0.52rem;
-        letter-spacing: 1px;
-    }
-
-    .actions {
-        gap: 8px;
-    }
-
-    .profileButton {
-        min-height: 40px;
-        padding: 0 10px;
-        gap: 6px;
-        font-size: 0.82rem;
-    }
-
-    .toggle {
-        width: 40px;
-        height: 40px;
-    }
-}
-
-@media (max-width: 420px) {
-    .inner {
-        padding: 0 12px;
-        gap: 8px;
-    }
-
-    .brand {
-        gap: 6px;
-    }
-
-    .brandIcon {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-    }
-
-    .brandText {
-        font-size: 0.95rem;
-        letter-spacing: -0.5px;
-    }
-
-    .tagline {
-        font-size: 0.43rem;
-        letter-spacing: 0.6px;
-    }
-
-    .actions {
-        gap: 6px;
-    }
-
-    .profileButton {
-        padding: 0 7px;
-        font-size: 0.75rem;
-    }
-
-    .profileArrow {
-        display: none;
-    }
-
-    .toggle {
-        width: 36px;
-        height: 36px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .profileButton,
-    .toggle {
-        transition: none;
-    }
+  }
+  .inner {
+    padding: 0 16px;
+  }
 }

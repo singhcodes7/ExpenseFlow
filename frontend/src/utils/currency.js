@@ -1,31 +1,42 @@
+const formatterCache = new Map();
 
-/**
- * Format currency for Indian Rupee (INR)
- * @param {number|string} amount - The amount to format
- * @param {object} options - Formatting options
- * @param {number} options.minFractionDigits - Minimum decimal places (default: 2)
- * @param {number} options.maxFractionDigits - Maximum decimal places (default: 2)
- * @returns {string} Formatted currency string
- */
-export const formatINR = (amount, options = {}) => {
-  const { minFractionDigits = 2, maxFractionDigits = 2 } = options;
-  
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: minFractionDigits,
-    maximumFractionDigits: maxFractionDigits,
-  }).format(Number(amount) || 0);
+const getFormatter = (minFractionDigits, maxFractionDigits) => {
+  const key = `${minFractionDigits}-${maxFractionDigits}`;
+  if (!formatterCache.has(key)) {
+    formatterCache.set(
+      key,
+      new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        minimumFractionDigits: minFractionDigits,
+        maximumFractionDigits: maxFractionDigits,
+      }),
+    );
+  }
+  return formatterCache.get(key);
 };
 
 /**
- * Format date in short format (e.g., "3 Dec 2026")
- * @param {string|Date} dateInput - The date to format
- * @returns {string} Formatted date string
+ * Single source of truth for money formatting (Indian Rupee, en-IN grouping).
+ * @param {number|string} amount
+ * @param {{ minFractionDigits?: number, maxFractionDigits?: number, whole?: boolean }} options
+ *   `whole: true` rounds to whole rupees (used for headline figures).
  */
+export const formatINR = (amount, options = {}) => {
+  const { whole = false } = options;
+  const minFractionDigits = whole ? 0 : (options.minFractionDigits ?? 2);
+  const maxFractionDigits = whole ? 0 : (options.maxFractionDigits ?? 2);
+  return getFormatter(minFractionDigits, maxFractionDigits).format(
+    Number(amount) || 0,
+  );
+};
+
+export const isCapitalExpense = (expense) =>
+  expense?.is_capital_expense === true || expense?.is_capital_expense === "true";
+
 export const formatDate = (dateInput) => {
   if (!dateInput) return "-";
-  
+
   try {
     const date = new Date(dateInput);
     return date.toLocaleDateString("en-IN", {
