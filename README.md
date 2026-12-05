@@ -1,68 +1,199 @@
-# ExpenseFlow
+<div align="center">
 
-![CI Status](https://github.com/singhcodes7/ExpenseFlow/actions/workflows/ci.yml/badge.svg)
+<h1>ExpenseFlow</h1>
 
-A full-stack personal finance tracker for logging expenses and income, organising them with custom categories, and seeing where your money goes.
+<p><b>Your finances, organised.</b><br/>
+A full-stack expense and income tracker with budgets, charts and secure email-verified accounts.</p>
+
+<p>
+  <a href="https://expense-flow-tau-livid.vercel.app"><img src="https://img.shields.io/badge/LIVE%20DEMO-Open%20the%20app-22c55e?style=for-the-badge" alt="Live demo"></a>
+  <a href="https://github.com/singhcodes7/ExpenseFlow/actions/workflows/ci.yml"><img src="https://github.com/singhcodes7/ExpenseFlow/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React">
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest">
+</p>
+
+<p>
+  <a href="#features">Features</a> &nbsp;•&nbsp;
+  <a href="#screenshots">Screenshots</a> &nbsp;•&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;•&nbsp;
+  <a href="#getting-started">Getting started</a> &nbsp;•&nbsp;
+  <a href="#deployment">Deployment</a> &nbsp;•&nbsp;
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/dashboard-light.png">
+  <img alt="ExpenseFlow dashboard" src="assets/dashboard-dark.png" width="100%">
+</picture>
+
+</div>
+
+<br/>
 
 ## Features
 
-- **Secure accounts:** email-verified registration, one-time email codes at login, and password reset by email
-- **Expenses and income:** add, edit and delete entries, each with its own custom categories
-- **Dashboard:** summary cards and charts, plus search, sorting and CSV export
-- **Profile:** edit your name and upload a profile picture
-- **Light and dark themes**, responsive down to mobile
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Secure accounts</h4>
+      Email-verified registration, one-time email codes at login, password reset by email, and rotating refresh tokens in httpOnly cookies.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Expenses and income</h4>
+      Add, edit and delete entries with custom categories and payment modes. Mark recurring items and major purchases.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>Monthly budget</h4>
+      Set a spending limit and track progress against it. Capital assets can be kept out of the limit so one big purchase doesn't hide your everyday spending.
+    </td>
+    <td valign="top">
+      <h4>Insights</h4>
+      Summary cards, a spending breakdown by category, search, filters, sorting and one-click CSV export.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>Profile</h4>
+      Edit your name and upload a profile picture, stored on Cloudinary.
+    </td>
+    <td valign="top">
+      <h4>Polished experience</h4>
+      Light and dark themes, and a layout that works from phones to wide desktop screens.
+    </td>
+  </tr>
+</table>
 
-## Tech stack
+## Screenshots
 
-| Layer    | Technology |
-|----------|------------|
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/dashboard-dark.png" alt="Dashboard in dark mode" width="100%"><br/>
+      <sub><b>Dashboard</b> · dark</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/dashboard-light.png" alt="Dashboard in light mode" width="100%"><br/>
+      <sub><b>Dashboard</b> · light</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/spending-overview.png" alt="Spending overview chart" width="100%"><br/>
+      <sub><b>Spending overview</b></sub>
+    </td>
+    <td align="center">
+      <img src="assets/income-overview.png" alt="Income overview" width="100%"><br/>
+      <sub><b>Income overview</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/expenses-list.png" alt="Transactions list" width="100%"><br/>
+      <sub><b>Transactions</b></sub>
+    </td>
+    <td align="center">
+      <img src="assets/expenses-filter.png" alt="Search and filters" width="100%"><br/>
+      <sub><b>Search and filters</b></sub>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><b>More screens: accounts, profile and forms</b></summary>
+<br/>
+
+<table>
+  <tr>
+    <td width="33%" align="center">
+      <img src="assets/login.png" alt="Login page" width="100%"><br/>
+      <sub><b>Login</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/registration.png" alt="Registration page" width="100%"><br/>
+      <sub><b>Registration</b></sub>
+    </td>
+    <td width="33%" align="center">
+      <img src="assets/forgot-password.png" alt="Password recovery page" width="100%"><br/>
+      <sub><b>Forgot password</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="assets/add-income.png" alt="Add income form" width="100%"><br/>
+      <sub><b>Add income</b></sub>
+    </td>
+    <td align="center">
+      <img src="assets/profile-dark.png" alt="Profile in dark mode" width="100%"><br/>
+      <sub><b>Profile</b> · dark</sub>
+    </td>
+    <td align="center">
+      <img src="assets/profile-light.png" alt="Profile in light mode" width="100%"><br/>
+      <sub><b>Profile</b> · light</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U([Browser]) -->|HTTPS| F["React + Vite<br/>Vercel"]
+    F -->|"REST + httpOnly cookies"| B["Express + TypeScript API<br/>Render"]
+    B --> D[("PostgreSQL<br/>Neon")]
+    B --> M["Brevo<br/>transactional email"]
+    B --> C["Cloudinary<br/>profile pictures"]
+```
+
+| Layer | Technology |
+|-------|------------|
 | Frontend | React 19, Vite, Recharts |
-| Backend  | Node.js, Express, TypeScript |
+| Backend | Node.js, Express, TypeScript |
 | Database | PostgreSQL |
-| Auth     | JWT access tokens, rotating refresh tokens in httpOnly cookies, bcrypt |
+| Auth | JWT access tokens, rotating refresh tokens in httpOnly cookies, bcrypt |
 | Security | helmet, CORS allow-list, CSRF origin check, rate limiting, zod validation |
-| Email    | Nodemailer (SMTP) |
-| Testing  | Vitest, Supertest |
-| Storage  | Cloudinary (profile pictures) |
+| Email | Brevo transactional email API |
+| Storage | Cloudinary (profile pictures) |
+| Testing | Vitest, Supertest |
+| CI | GitHub Actions |
 
+<details>
+<summary><b>Project structure</b></summary>
 
-## 📸 App Preview & Screenshots
+```
+ExpenseFlow/
+├── .github/workflows/     # CI
+├── assets/                # README screenshots
+├── backend/
+│   ├── db/                # schema.sql
+│   ├── src/
+│   │   ├── middleware/    # auth, CSRF, error handling
+│   │   ├── routes/        # sessions, registration, passwords, profile, expenses, income, categories, budgets
+│   │   ├── app.ts         # Express app, CORS and security setup
+│   │   ├── config.ts      # environment configuration
+│   │   └── mailer.ts      # transactional emails
+│   ├── .env.example
+│   └── render-build.sh
+├── frontend/
+│   ├── src/
+│   ├── .env.example
+│   └── vercel.json        # SPA rewrite and client-side routing
+└── README.md
+```
 
-Below is a complete visual walkthrough of the ExpenseFlow application interface across its core modules:
-
-### 📊 Dashboard & Analytics
-* **Dashboard (Dark Mode):** Primary financial overview featuring the slate fintech theme.  
-  ![Dashboard Dark Mode](assets/dashboard-dark.png)
-* **Dashboard (Light Mode):** Clean, high-contrast daytime UI theme.  
-  ![Dashboard Light Mode](assets/dashboard-light.png) 
-
-### 🔐 Authentication & Access
-* **Login Portal:** Secure user sign-in interface.  
-  ![Login Portal](assets/login.png)
-* **Registration Page:** New account onboarding form.  
-  ![Registration Page](assets/registration.png)
-* **Password Recovery:** Account recovery workflow.  
-  ![Password Recovery](assets/forgot-password.png)
-
-### 💵 Income and Spending
-* **Income Overview:** Detailed breakdown of incoming capital assets. 
-![Income Overview](assets/income-overview.png)
-* **Spending Overview:** Analytics and trends for monthly expenses.  
-  ![Spending Overview](assets/spending-overview.png)
-
-### 💳 Transaction Management
-* **Expense List:** Comprehensive log of recorded transactions.  
-  ![Expense List](assets/expenses-list.png)
-* **Advanced Filters:** Filter expenses and income by date ranges and categories.  
-  ![Advanced Filters](assets/expenses-filter.png)
-* **Add Income Modal / Form:** Streamlined entry for new financial inflows.  
-  ![Add Income](assets/add-income.png)
-
-### 👤 Profile & Settings
-* **Profile Management (Dark Mode):** Inline name editing and avatar preferences.  
-  ![Profile Dark Mode](assets/profile-dark.png)
-* **Profile Management (Light Mode):** Clean profile settings interface in light mode.  
-  ![Profile Light Mode](assets/profile-light.png)
+</details>
 
 ## Getting started
 
@@ -70,7 +201,7 @@ Below is a complete visual walkthrough of the ExpenseFlow application interface 
 
 - Node.js 22 or newer
 - PostgreSQL 13 or newer
-- An SMTP account for sending emails (a Gmail app password works for development)
+- A free [Brevo](https://www.brevo.com) account with an API key and a verified sender address (for verification, login and reset emails)
 
 ### 1. Clone
 
@@ -105,9 +236,12 @@ npm install
 npm run dev              # http://localhost:5173
 ```
 
-## Environment variables
+> Without a `BREVO_API_KEY` the app still runs locally, but no emails are sent, so you won't receive verification links or login codes.
 
-### Backend (`backend/.env`)
+### Environment variables
+
+<details>
+<summary><b>Backend</b> · <code>backend/.env</code></summary>
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -117,18 +251,27 @@ npm run dev              # http://localhost:5173
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Used when `DATABASE_URL` is not set | |
 | `DB_SSL` | `true` for hosted Postgres that requires SSL | `false` |
 | `JWT_SECRET` | Secret used to sign access tokens (required) | |
-| `SMTP_USER`, `SMTP_PASS` | SMTP credentials for outgoing email | |
-| `FRONTEND_URL` | Allowed browser origin and base URL for email links | `http://localhost:5173` |
-| `API_URL` | Public URL of this API, used in email links | `http://localhost:5000` |
-| `COOKIE_SAMESITE` | `strict`, `lax` or `none` (see Deployment) | `strict` |
-| `CLOUDINARY_URL` | Cloudinary connection string for profile pictures (`cloudinary://<api_key>:<api_secret>@<cloud_name>`) | |
-### Frontend (`frontend/.env`)
+| `BREVO_API_KEY` | Brevo API key used to send emails | |
+| `EMAIL_FROM` | Sender address, which must be verified in Brevo | |
+| `FRONTEND_URL` | Allowed browser origin and base URL for password-reset links | `http://localhost:5173` |
+| `API_URL` | Public URL of this API, used in email verification links | `http://localhost:5000` |
+| `COOKIE_SAMESITE` | `strict`, `lax` or `none` (see [Deployment](#deployment)) | `none` |
+| `CLOUDINARY_URL` | Cloudinary connection string (`cloudinary://<api_key>:<api_secret>@<cloud_name>`) | |
+
+For local development, set `COOKIE_SAMESITE=lax`.
+
+</details>
+
+<details>
+<summary><b>Frontend</b> · <code>frontend/.env</code></summary>
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `VITE_API_URL` | Base URL of the backend API | `http://localhost:5000` |
 
-## Scripts
+</details>
+
+### Scripts
 
 | Where | Command | What it does |
 |-------|---------|--------------|
@@ -142,25 +285,63 @@ npm run dev              # http://localhost:5173
 
 ## Deployment
 
-A typical free setup:
+The live demo runs on a free setup:
 
-- **Database:** Neon or Supabase. Set `DATABASE_URL` and `DB_SSL=true` on the backend.
-- **Backend:** Render, Railway or Fly. Build with `npm install && npm run build`, start with `npm start`. Use `/health` as the health-check path.
-- **Frontend:** Vercel or Netlify. Set `VITE_API_URL` to your deployed API URL.
+| Part | Service | Notes |
+|------|---------|-------|
+| Database | Neon (or Supabase) | Run `backend/db/schema.sql`, then set `DATABASE_URL` and `DB_SSL=true` on the backend |
+| Backend | Render (or Railway, Fly) | Root directory `backend`, build `npm install && npm run build`, start `npm start`, health check path `/health` |
+| Frontend | Vercel (or Netlify) | Root directory `frontend`, set `VITE_API_URL` to the deployed API URL |
 
 After deploying, set these on the backend:
 
 - `NODE_ENV=production`
-- `FRONTEND_URL` to your frontend's address and `API_URL` to the API's address
+- `FRONTEND_URL`: your frontend's address, with no trailing slash
+- `API_URL`: the API's own public address, with no trailing slash
+- `BREVO_API_KEY` and `EMAIL_FROM`
 - `COOKIE_SAMESITE`:
-  - Keep `strict` if the frontend and API share one site (for example `app.example.com` and `api.example.com`).
-  - Use `none` only if they are on unrelated domains. This needs HTTPS, and some browsers restrict such cookies.
+  - `none` when the frontend and API are on unrelated domains, such as `*.vercel.app` and `*.onrender.com`. This needs HTTPS, and some browsers restrict such cookies.
+  - `strict` or `lax` only if both share one site, for example `app.example.com` and `api.example.com`.
 
-Profile pictures are stored on Cloudinary. Create a free account and set `CLOUDINARY_URL` on the backend. If it isn't set, the app still runs, but picture uploads return an error.
+**Good to know**
 
-## Security notes
+- `VITE_API_URL` is baked into the frontend at build time, so redeploy the frontend after changing it.
+- `frontend/vercel.json` sends every path to `index.html`. Without it, opening a link such as `/reset-password` directly shows a 404.
+- If `CLOUDINARY_URL` isn't set, the app still runs, but profile picture uploads return an error.
+- The Brevo free plan allows 300 emails per day. For better inbox placement, send from your own domain and set up SPF, DKIM and DMARC in Brevo.
+- On free hosting plans the backend may take a few seconds to wake up after a quiet period.
+
+## Troubleshooting
+
+<details>
+<summary><b>Common problems and fixes</b></summary>
+<br/>
+
+| Problem | Likely cause |
+|---------|--------------|
+| Email links open `localhost` | `FRONTEND_URL` (reset links) or `API_URL` (verification links) is not set on the deployed backend |
+| Reset link shows a Vercel 404 | The `frontend/vercel.json` rewrite is missing |
+| Requests blocked by CORS | `FRONTEND_URL` doesn't exactly match the frontend's address |
+| Logged out after a page refresh | `COOKIE_SAMESITE` is `strict` while the frontend and API are on different domains |
+| No emails arrive | `BREVO_API_KEY` is missing, or `EMAIL_FROM` isn't a verified sender in Brevo; check the Brevo transactional logs and your spam folder |
+| "Please verify your email before logging in" | The verification link expired or was never opened; register again or use the resend option |
+
+</details>
+
+## Security
 
 - Passwords are hashed with bcrypt; one-time codes and tokens are stored only as hashes.
 - Refresh tokens are rotated on use and can be revoked.
-- State-changing requests must come from the configured frontend origin.
+- CORS only allows the configured frontend origin, and state-changing requests must come from it.
 - Login, registration and password-reset endpoints are rate limited.
+- Secrets live in environment variables. `.env` files are git-ignored, and only `.env.example` templates are committed.
+
+<br/>
+
+<div align="center">
+
+Built by [@singhcodes7](https://github.com/singhcodes7)
+
+If you find this project useful, consider giving it a star.
+
+</div>
