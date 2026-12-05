@@ -247,9 +247,7 @@ npm run dev              # http://localhost:5173
 |----------|-------------|---------|
 | `PORT` | API port | `5000` |
 | `NODE_ENV` | `development` or `production` | |
-| `DATABASE_URL` | Full Postgres connection string (hosted databases) | |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Used when `DATABASE_URL` is not set | |
-| `DB_SSL` | `true` for hosted Postgres that requires SSL | `false` |
+| `DATABASE_URL` | Postgres connection string. SSL turns on automatically when NODE_ENV=production, or add ?sslmode=require to the URL | |
 | `JWT_SECRET` | Secret used to sign access tokens (required) | |
 | `BREVO_API_KEY` | Brevo API key used to send emails | |
 | `EMAIL_FROM` | Sender address, which must be verified in Brevo | |
@@ -289,7 +287,7 @@ The live demo runs on a free setup:
 
 | Part | Service | Notes |
 |------|---------|-------|
-| Database | Neon (or Supabase) | Run `backend/db/schema.sql`, then set `DATABASE_URL` and `DB_SSL=true` on the backend |
+| Database | Neon (or Supabase) | Run `backend/db/schema.sql`, then set `DATABASE_URL` on the backend |
 | Backend | Render (or Railway, Fly) | Root directory `backend`, build `npm install && npm run build`, start `npm start`, health check path `/health` |
 | Frontend | Vercel (or Netlify) | Root directory `frontend`, set `VITE_API_URL` to the deployed API URL |
 
