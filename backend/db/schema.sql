@@ -1,3 +1,7 @@
+-- ExpenseFlow database schema (PostgreSQL 13+)
+-- Usage: psql -U <db_user> -d <db_name> -f backend/db/schema.sql
+-- Safe to re-run: every statement uses IF NOT EXISTS.
+
 CREATE TABLE IF NOT EXISTS users (
     id               SERIAL PRIMARY KEY,
     name             VARCHAR(100)  NOT NULL,
@@ -90,12 +94,14 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens (user_id);
 
+-- One monthly spending limit per user (month stored as 'YYYY-MM').
+-- The API falls back to 20000 when a month has no row.
 CREATE TABLE IF NOT EXISTS budgets (
     id          SERIAL PRIMARY KEY,
     user_id     INTEGER        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    month       VARCHAR(7)     NOT NULL,   -- 'YYYY-MM'
-    amount      NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
-    created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+    month       VARCHAR(7)     NOT NULL,
+    amount      NUMERIC(12, 2) NOT NULL DEFAULT 20000.00 CHECK (amount > 0),
+    created_at  TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (user_id, month)
 );
 CREATE INDEX IF NOT EXISTS idx_budgets_user ON budgets (user_id);
