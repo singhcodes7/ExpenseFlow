@@ -26,12 +26,16 @@ CREATE TABLE IF NOT EXISTS income_categories (
 );
 
 CREATE TABLE IF NOT EXISTS expenses (
-    id          SERIAL PRIMARY KEY,
-    user_id     INTEGER        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name        VARCHAR(255)   NOT NULL,
-    amount      NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
-    category    VARCHAR(50)    NOT NULL,
-    created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW()
+    id                  SERIAL PRIMARY KEY,
+    user_id             INTEGER        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name                VARCHAR(255)   NOT NULL,
+    amount              NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    category            VARCHAR(50)    NOT NULL,
+    is_recurring        BOOLEAN        NOT NULL DEFAULT FALSE,
+    recurrence_interval VARCHAR(20),
+    payment_mode        VARCHAR(50)    NOT NULL DEFAULT 'UPI',
+    is_capital_expense  BOOLEAN        NOT NULL DEFAULT FALSE,
+    created_at          TIMESTAMPTZ    NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_expenses_user_created ON expenses (user_id, created_at DESC);
 
@@ -89,9 +93,9 @@ CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens (user_id);
 CREATE TABLE IF NOT EXISTS budgets (
     id          SERIAL PRIMARY KEY,
     user_id     INTEGER        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    category    VARCHAR(50)    NOT NULL,
+    month       VARCHAR(7)     NOT NULL,   -- 'YYYY-MM'
     amount      NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
-    UNIQUE (user_id, category)
+    UNIQUE (user_id, month)
 );
 CREATE INDEX IF NOT EXISTS idx_budgets_user ON budgets (user_id);
