@@ -1308,7 +1308,6 @@ function App() {
               <div className={styles.panelHeading}>
                 <div>
                   <p className={styles.eyebrow}>Spending overview</p>
-                  <h2>Where your money goes</h2>
                 </div>
                 <span className={styles.panelBadge}>
                   <CalendarDays size={14} aria-hidden="true" />
