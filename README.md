@@ -163,7 +163,7 @@ flowchart LR
 | Backend | Node.js, Express, TypeScript |
 | Database | PostgreSQL |
 | Auth | JWT access tokens, rotating refresh tokens in httpOnly cookies, bcrypt |
-| Security | helmet, CORS allow-list, CSRF origin check, rate limiting, zod validation |
+| Security | helmet, CORS allow-list, rate limiting, zod validation |
 | Email | Brevo transactional email API |
 | Storage | Cloudinary (profile pictures) |
 | Testing | Vitest, Supertest |
@@ -179,7 +179,7 @@ ExpenseFlow/
 ├── backend/
 │   ├── db/                # schema.sql
 │   ├── src/
-│   │   ├── middleware/    # auth, CSRF, error handling
+│   │   ├── middleware/   # auth, rate limiting, error handling
 │   │   ├── routes/        # sessions, registration, passwords, profile, expenses, income, categories, budgets
 │   │   ├── app.ts         # Express app, CORS and security setup
 │   │   ├── config.ts      # environment configuration
@@ -332,7 +332,7 @@ After deploying, set these on the backend:
 
 - Passwords are hashed with bcrypt; one-time codes and tokens are stored only as hashes.
 - Refresh tokens are rotated on use and can be revoked.
-- CORS only allows the configured frontend origin, and state-changing requests must come from it.
+- CORS only allows the configured frontend origin.
 - Login, registration and password-reset endpoints are rate limited.
 - Secrets live in environment variables. `.env` files are git-ignored, and only `.env.example` templates are committed.
 

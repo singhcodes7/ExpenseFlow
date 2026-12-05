@@ -1,10 +1,9 @@
-import "dotenv/config";
+﻿import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from 'cors';
 import helmet from "helmet";
 import { ALLOWED_ORIGIN } from "./config.js";
-import { csrfProtection } from "./middleware/csrf.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import categoriesRouter from "./routes/categories.js";
 import expensesRouter from "./routes/expenses.js";

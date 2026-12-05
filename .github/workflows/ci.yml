@@ -15,8 +15,6 @@ jobs:
     env:
       # Dummy values so the app can load in tests. No real services are contacted.
       JWT_SECRET: ci-test-secret
-      SMTP_USER: ci@example.com
-      SMTP_PASS: ci-test-password
       FRONTEND_URL: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
