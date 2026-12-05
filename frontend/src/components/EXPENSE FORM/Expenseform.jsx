@@ -3,9 +3,13 @@ import styles from "./Expenseform.module.css";
 import { apiRequest } from "../../api";
 
 function Expenseform({ categories = [], setExpenses }) {
+  const getCategoryName = (cat) =>
+    typeof cat === "string" ? cat : cat?.name || "";
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(categories[0] || "Food");
+  const [category, setCategory] = useState(
+    () => getCategoryName(categories[0]) || "Food",
+  );
   const [customCategory, setCustomCategory] = useState("");
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurrenceInterval, setRecurrenceInterval] = useState("monthly");
@@ -19,7 +23,8 @@ function Expenseform({ categories = [], setExpenses }) {
 
     const trimmedName = name.trim();
     const parsedAmount = Number(amount);
-    const selectedCategory = category === "Other" ? customCategory.trim() : category;
+    const selectedCategory =
+      category === "Other" ? customCategory.trim() : getCategoryName(category);
 
     if (!trimmedName) {
       setError("Please enter a description for the expense.");
@@ -57,7 +62,7 @@ function Expenseform({ categories = [], setExpenses }) {
       setName("");
       setAmount("");
       setCustomCategory("");
-      setCategory(categories[0] || "Food");
+      setCategory(getCategoryName(categories[0]) || "Food");
       setIsRecurring(false);
       setRecurrenceInterval("monthly");
       setPaymentMode("UPI");
@@ -113,7 +118,7 @@ function Expenseform({ categories = [], setExpenses }) {
         <select
           id="expense-category"
           className={styles.select}
-          value={category}
+          value={getCategoryName(category)}
           onChange={(e) => setCategory(e.target.value)}
           disabled={loading}
         >
@@ -186,7 +191,8 @@ function Expenseform({ categories = [], setExpenses }) {
           htmlFor="is-capital"
           style={{ cursor: "pointer", fontSize: "14px", fontWeight: 500 }}
         >
-          Mark as Capital Asset / Major Purchase (Excludes from monthly budget limit)
+          Mark as Capital Asset / Major Purchase (Excludes from monthly budget
+          limit)
         </label>
       </div>
 
