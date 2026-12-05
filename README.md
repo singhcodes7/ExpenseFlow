@@ -86,6 +86,10 @@ A full-stack expense and income tracker with budgets, charts and secure email-ve
       <img src="assets/dashboard-light.png" alt="Dashboard in light mode" width="100%"><br/>
       <sub><b>Dashboard</b> · light</sub>
     </td>
+    <td width="50%" align="center">
+      <img src="assets/Mobile-view.png" alt="Dashboard in light mode" width="100%"><br/>
+      <sub><b>Dashboard</b> · light</sub>
+    </td>
   </tr>
   <tr>
     <td align="center">
