@@ -32,37 +32,37 @@ Below is a complete visual walkthrough of the ExpenseFlow application interface 
 
 ### 📊 Dashboard & Analytics
 * **Dashboard (Dark Mode):** Primary financial overview featuring the slate fintech theme.  
-  ![Dashboard Dark Mode](assets/Dashboarddark.png)
+  ![Dashboard Dark Mode](assets/dashboard-dark.png)
 * **Dashboard (Light Mode):** Clean, high-contrast daytime UI theme.  
-  ![Dashboard Light Mode](assets/Dashboardlightmode.png) 
+  ![Dashboard Light Mode](assets/dashboard-light.png) 
 
 ### 🔐 Authentication & Access
 * **Login Portal:** Secure user sign-in interface.  
-  ![Login Portal](assets/LoginPage.png)
+  ![Login Portal](assets/login.png)
 * **Registration Page:** New account onboarding form.  
-  ![Registration Page](assets/RegistrationPage.png)
+  ![Registration Page](assets/registration.png)
 * **Password Recovery:** Account recovery workflow.  
-  ![Password Recovery](assets/ForgotpasswordPage.png)
+  ![Password Recovery](assets/forgot-password.png)
 
 ### 💵 Income and Spending
 * **Income Overview:** Detailed breakdown of incoming capital assets. 
-![Income Overview](assets/IncomeOverview.png)
+![Income Overview](assets/income-overview.png)
 * **Spending Overview:** Analytics and trends for monthly expenses.  
-  ![Spending Overview](assets/SpendingOverview.png)
+  ![Spending Overview](assets/spending-overview.png)
 
 ### 💳 Transaction Management
 * **Expense List:** Comprehensive log of recorded transactions.  
-  ![Expense List](assets/ExpensesList.png)
+  ![Expense List](assets/expenses-list.png)
 * **Advanced Filters:** Filter expenses and income by date ranges and categories.  
-  ![Advanced Filters](assets/ExpensesFilter.png)
+  ![Advanced Filters](assets/expenses-filter.png)
 * **Add Income Modal / Form:** Streamlined entry for new financial inflows.  
-  ![Add Income](assets/AddIncome.png)
+  ![Add Income](assets/add-income.png)
 
 ### 👤 Profile & Settings
 * **Profile Management (Dark Mode):** Inline name editing and avatar preferences.  
-  ![Profile Dark Mode](assets/Myprofiledarkmode.png)
+  ![Profile Dark Mode](assets/profile-dark.png)
 * **Profile Management (Light Mode):** Clean profile settings interface in light mode.  
-  ![Profile Light Mode](assets/Myprofilelightmode.png)
+  ![Profile Light Mode](assets/profile-light.png)
 
 ## Getting started
 
