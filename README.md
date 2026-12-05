@@ -99,47 +99,47 @@ A full-stack expense and income tracker with budgets, charts and secure email-ve
   </tr>
   <tr>
     <td align="center">
-      <img src="assets/expenses-list.png" alt="Transactions list" width="100%"><br/>
+      <img src="assets/transactions.png" alt="Transactions list" width="100%"><br/>
       <sub><b>Transactions</b></sub>
     </td>
     <td align="center">
-      <img src="assets/expenses-filter.png" alt="Search and filters" width="100%"><br/>
-      <sub><b>Search and filters</b></sub>
+      <img src="assets/profile-page.png" alt="Profile page" width="100%"><br/>
+      <sub><b>Profile</b></sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>More screens: accounts, profile and forms</b></summary>
+<summary><b>More screens: authentication, OTP & password recovery</b></summary>
 <br/>
 
 <table>
   <tr>
     <td width="33%" align="center">
+      <img src="assets/create-account.png" alt="Create account page" width="100%"><br/>
+      <sub><b>Create account</b></sub>
+    </td>
+    <td width="33%" align="center">
       <img src="assets/login.png" alt="Login page" width="100%"><br/>
       <sub><b>Login</b></sub>
     </td>
     <td width="33%" align="center">
-      <img src="assets/registration.png" alt="Registration page" width="100%"><br/>
-      <sub><b>Registration</b></sub>
-    </td>
-    <td width="33%" align="center">
-      <img src="assets/forgot-password.png" alt="Password recovery page" width="100%"><br/>
-      <sub><b>Forgot password</b></sub>
+      <img src="assets/otp.png" alt="One-time password verification" width="100%"><br/>
+      <sub><b>OTP verification</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="assets/add-income.png" alt="Add income form" width="100%"><br/>
-      <sub><b>Add income</b></sub>
+      <img src="assets/mail.png" alt="Verification email" width="100%"><br/>
+      <sub><b>Verification email</b></sub>
     </td>
     <td align="center">
-      <img src="assets/profile-dark.png" alt="Profile in dark mode" width="100%"><br/>
-      <sub><b>Profile</b> · dark</sub>
+      <img src="assets/forgot-password.png" alt="Forgot password page" width="100%"><br/>
+      <sub><b>Forgot password</b></sub>
     </td>
     <td align="center">
-      <img src="assets/profile-light.png" alt="Profile in light mode" width="100%"><br/>
-      <sub><b>Profile</b> · light</sub>
+      <img src="assets/change-password.png" alt="Change password page" width="100%"><br/>
+      <sub><b>Change password</b></sub>
     </td>
   </tr>
 </table>
