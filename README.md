@@ -345,3 +345,7 @@ Built by [@singhcodes7](https://github.com/singhcodes7)
 If you find this project useful, consider giving it a star.
 
 </div>
+
+## License
+
+Released under the [MIT License](LICENSE).
