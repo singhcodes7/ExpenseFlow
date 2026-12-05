@@ -1,6 +1,20 @@
-import { Download, Pencil, Trash2, Repeat, CreditCard, Landmark, Receipt, AlertTriangle } from "lucide-react";
+import {
+  Download,
+  Pencil,
+  Trash2,
+  Repeat,
+  CreditCard,
+  Landmark,
+  Receipt,
+  AlertTriangle,
+} from "lucide-react";
 import styles from "./Expenselist.module.css";
-import { formatINR, formatDate, isCapitalExpense } from "../../utils/currency";
+import {
+  formatINR,
+  formatDate,
+  isCapitalExpense,
+  todayISO,
+} from "../../utils/currency";
 
 const CATEGORY_CLASS = {
   Food: "food",
@@ -39,14 +53,22 @@ function Expenselist({
       expense.name ?? "",
       expense.amount ?? 0,
       expense.category ?? "General",
-      expense.created_at ? new Date(expense.created_at).toISOString().slice(0, 10) : "",
+      expense.created_at
+        ? new Date(expense.created_at).toISOString().slice(0, 10)
+        : "",
     ]);
 
     const csv = [headers, ...rows]
-      .map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","))
+      .map((row) =>
+        row
+          .map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`)
+          .join(","),
+      )
       .join("\r\n");
 
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -55,7 +77,9 @@ function Expenselist({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    showToast?.(`Exported ${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}.`);
+    showToast?.(
+      `Exported ${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}.`,
+    );
   };
 
   return (
@@ -64,17 +88,26 @@ function Expenselist({
         <div>
           <h3 className={styles.title}>Expenses</h3>
           <p className={styles.subtitle}>
-            {expenses.length} {expenses.length === 1 ? "entry" : "entries"} match your filters
+            {expenses.length} {expenses.length === 1 ? "entry" : "entries"}{" "}
+            match your filters
           </p>
         </div>
-        <button type="button" onClick={exportExpensesCSV} className={styles.exportButton}>
+        <button
+          type="button"
+          onClick={exportExpensesCSV}
+          className={styles.exportButton}
+        >
           <Download size={16} aria-hidden="true" />
           Export CSV
         </button>
       </div>
 
       {expensesLoading ? (
-        <div className={styles.skeletonList} role="status" aria-label="Loading expenses">
+        <div
+          className={styles.skeletonList}
+          role="status"
+          aria-label="Loading expenses"
+        >
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <span className={styles.skeletonDot} />
@@ -85,7 +118,10 @@ function Expenselist({
         </div>
       ) : expensesError ? (
         <div className={styles.empty} role="alert">
-          <span className={`${styles.emptyIcon} ${styles.emptyIconDanger}`} aria-hidden="true">
+          <span
+            className={`${styles.emptyIcon} ${styles.emptyIconDanger}`}
+            aria-hidden="true"
+          >
             <AlertTriangle size={20} />
           </span>
           <p>Couldn&apos;t load expenses</p>
@@ -97,7 +133,9 @@ function Expenselist({
             <Receipt size={20} />
           </span>
           <p>No expenses here</p>
-          <span>Add an expense or loosen your filters to see transactions.</span>
+          <span>
+            Add an expense or loosen your filters to see transactions.
+          </span>
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -122,7 +160,10 @@ function Expenselist({
                 const capital = isCapitalExpense(expense);
 
                 return (
-                  <tr key={expense.id} className={`${styles.tableRow} ${isEditing ? styles.editingRow : ""}`}>
+                  <tr
+                    key={expense.id}
+                    className={`${styles.tableRow} ${isEditing ? styles.editingRow : ""}`}
+                  >
                     <td className={styles.nameTd} data-label="Description">
                       {isEditing ? (
                         <input
@@ -133,14 +174,26 @@ function Expenselist({
                         />
                       ) : (
                         <div className={styles.nameCell}>
-                          <span className={`${styles.transactionIcon} ${capital ? styles.iconCapital : ""}`} aria-hidden="true">
-                            {capital ? <Landmark size={16} /> : expense.name?.charAt(0)?.toUpperCase() || "E"}
+                          <span
+                            className={`${styles.transactionIcon} ${capital ? styles.iconCapital : ""}`}
+                            aria-hidden="true"
+                          >
+                            {capital ? (
+                              <Landmark size={16} />
+                            ) : (
+                              expense.name?.charAt(0)?.toUpperCase() || "E"
+                            )}
                           </span>
                           <div className={styles.nameStack}>
-                            <span className={styles.expenseName}>{expense.name}</span>
+                            <span className={styles.expenseName}>
+                              {expense.name}
+                            </span>
                             <span className={styles.tags}>
                               {capital && (
-                                <span className={`${styles.statusTag} ${styles.statusTagCapital}`} title="Excluded from monthly limit">
+                                <span
+                                  className={`${styles.statusTag} ${styles.statusTagCapital}`}
+                                  title="Excluded from monthly limit"
+                                >
                                   Capital asset
                                 </span>
                               )}
@@ -168,6 +221,7 @@ function Expenselist({
                           className={styles.editInput}
                           type="date"
                           value={editedDate}
+                          max={todayISO()}
                           onChange={(e) => setEditedDate(e.target.value)}
                           aria-label="Expense date"
                         />
@@ -185,7 +239,8 @@ function Expenselist({
                           aria-label="Expense category"
                         >
                           {categories.map((item) => {
-                            const value = typeof item === "string" ? item : item.name;
+                            const value =
+                              typeof item === "string" ? item : item.name;
                             return (
                               <option key={value} value={value}>
                                 {value}
@@ -194,7 +249,9 @@ function Expenselist({
                           })}
                         </select>
                       ) : (
-                        <span className={`${styles.badge} ${styles[CATEGORY_CLASS[expense.category]] || styles.other}`}>
+                        <span
+                          className={`${styles.badge} ${styles[CATEGORY_CLASS[expense.category]] || styles.other}`}
+                        >
                           {expense.category}
                         </span>
                       )}
@@ -213,17 +270,27 @@ function Expenselist({
                           aria-label="Expense amount"
                         />
                       ) : (
-                        <span className={styles.amountOut}>−{formatINR(expense.amount)}</span>
+                        <span className={styles.amountOut}>
+                          −{formatINR(expense.amount)}
+                        </span>
                       )}
                     </td>
 
                     <td className={styles.actions}>
                       {isEditing ? (
                         <div className={styles.editActions}>
-                          <button type="button" className={styles.cancelButton} onClick={onCancelEdit}>
+                          <button
+                            type="button"
+                            className={styles.cancelButton}
+                            onClick={onCancelEdit}
+                          >
                             Cancel
                           </button>
-                          <button type="button" className={styles.saveButton} onClick={() => saveExpense(expense.id)}>
+                          <button
+                            type="button"
+                            className={styles.saveButton}
+                            onClick={() => saveExpense(expense.id)}
+                          >
                             Save
                           </button>
                         </div>
@@ -241,7 +308,9 @@ function Expenselist({
                           <button
                             type="button"
                             className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-                            onClick={() => confirmDeleteExpense?.(expense.id, expense.name)}
+                            onClick={() =>
+                              confirmDeleteExpense?.(expense.id, expense.name)
+                            }
                             aria-label={`Delete ${expense.name}`}
                             title="Delete"
                           >

@@ -1,4 +1,11 @@
-import { useState, useEffect, useRef, lazy, Suspense, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  lazy,
+  Suspense,
+  useCallback,
+} from "react";
 import {
   LayoutDashboard,
   PieChart,
@@ -21,7 +28,7 @@ import {
   ChevronRight,
   Landmark,
 } from "lucide-react";
-import { formatINR, isCapitalExpense } from "./utils/currency";
+import { formatINR, isCapitalExpense, todayISO } from "./utils/currency";
 import Header from "./components/HEADER/Header";
 import Expenseform from "./components/EXPENSE FORM/Expenseform";
 import IncomeForm from "./components/INCOME/Incomeform";
@@ -45,7 +52,12 @@ const NAV_ITEMS = [
   { id: "overview", Icon: LayoutDashboard, label: "Overview", short: "Home" },
   { id: "analytics", Icon: PieChart, label: "Analytics", short: "Analytics" },
   { id: "add-expense", Icon: Plus, label: "Add expense", short: "Add" },
-  { id: "transactions", Icon: ArrowLeftRight, label: "Transactions", short: "Activity" },
+  {
+    id: "transactions",
+    Icon: ArrowLeftRight,
+    label: "Transactions",
+    short: "Activity",
+  },
   { id: "income", Icon: IndianRupee, label: "Income", short: "Income" },
 ];
 
@@ -58,7 +70,8 @@ const getInitials = (name) =>
     .join("")
     .toUpperCase();
 
-const resolveAvatar = (path) => (path?.startsWith("http") ? path : `${API_URL}${path}`);
+const resolveAvatar = (path) =>
+  path?.startsWith("http") ? path : `${API_URL}${path}`;
 
 function App() {
   const { darkMode, toggleDarkMode } = useTheme();
@@ -78,7 +91,7 @@ function App() {
   const [showCropModal, setShowCropModal] = useState(false);
   const [tempImageSrc, setTempImageSrc] = useState("");
   const [isEditingName, setIsEditingName] = useState(false);
-  
+
   // Confirm dialog state
   const [confirmDialog, setConfirmDialog] = useState({
     isOpen: false,
@@ -205,6 +218,7 @@ function App() {
   const [incomeEditedName, setIncomeEditedName] = useState("");
   const [incomeEditedAmount, setIncomeEditedAmount] = useState("");
   const [incomeEditedCategory, setIncomeEditedCategory] = useState("");
+  const [incomeEditedDate, setIncomeEditedDate] = useState("");
 
   const loadCategories = async () => {
     setCategoriesLoading(true);
@@ -499,6 +513,7 @@ function App() {
     setIncomeEditedName(item.name);
     setIncomeEditedAmount(String(item.amount));
     setIncomeEditedCategory(item.category);
+    setIncomeEditedDate(item.created_at ? item.created_at.slice(0, 10) : "");
   };
 
   const confirmDeleteExpense = (id, expenseName) => {
@@ -522,7 +537,7 @@ function App() {
         } catch (error) {
           showToast(error.message || "Failed to delete expense.", "error");
         } finally {
-          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+          setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         }
       },
     });
@@ -541,7 +556,9 @@ function App() {
             method: "DELETE",
           });
 
-          setIncome((prevIncome) => prevIncome.filter((item) => item.id !== id));
+          setIncome((prevIncome) =>
+            prevIncome.filter((item) => item.id !== id),
+          );
 
           if (incomeEditingId === id) {
             setIncomeEditingId(null);
@@ -553,7 +570,7 @@ function App() {
         } catch (error) {
           showToast(error.message || "Unable to delete income.", "error");
         } finally {
-          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+          setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
         }
       },
     });
@@ -564,7 +581,13 @@ function App() {
       showToast("Please enter valid expense details.", "error");
       return;
     }
-
+    if (editedDate && editedDate > todayISO()) {
+      showToast("Date can't be in the future.", "error");
+      return;
+    }
+    const originalDate = expenses
+      .find((expense) => expense.id === id)
+      ?.created_at?.slice(0, 10);
     try {
       const data = await apiRequest(`/expenses/${id}`, {
         method: "PUT",
@@ -572,7 +595,10 @@ function App() {
           name: editedName.trim(),
           amount: Number(editedAmount),
           category: editedCategory,
-          created_at: editedDate ? `${editedDate}T00:00:00.000Z` : undefined,
+          created_at:
+            editedDate && editedDate !== originalDate
+              ? `${editedDate}T12:00:00.000Z`
+              : undefined,
         }),
       });
 
@@ -606,7 +632,13 @@ function App() {
       showToast("Enter a valid amount greater than zero.", "error");
       return;
     }
-
+    if (incomeEditedDate && incomeEditedDate > todayISO()) {
+      showToast("Date can't be in the future.", "error");
+      return;
+    }
+    const originalDate = income
+      .find((item) => item.id === id)
+      ?.created_at?.slice(0, 10);
     try {
       const data = await apiRequest(`/income/${id}`, {
         method: "PUT",
@@ -614,11 +646,17 @@ function App() {
           name: incomeEditedName.trim(),
           amount: Number(incomeEditedAmount),
           category: incomeEditedCategory,
+          created_at:
+            incomeEditedDate && incomeEditedDate !== originalDate
+              ? `${incomeEditedDate}T12:00:00.000Z`
+              : undefined,
         }),
       });
 
       setIncome((prevIncome) =>
-        prevIncome.map((item) => (item.id === id ? data.income : item)),
+        prevIncome
+          .map((item) => (item.id === id ? data.income : item))
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)),
       );
 
       setIncomeEditingId(null);
@@ -668,7 +706,8 @@ function App() {
           <p className={styles.eyebrow}>ExpenseFlow account</p>
           <h1>Email verified</h1>
           <p className={styles.verificationMessage}>
-            Your email address has been verified successfully. Your account is ready to use.
+            Your email address has been verified successfully. Your account is
+            ready to use.
           </p>
           <button
             type="button"
@@ -691,10 +730,13 @@ function App() {
       return <Register onBackToLogin={() => setShowRegister(false)} />;
     }
 
-    return <Login onLogin={handleLogin} onRegister={() => setShowRegister(true)} />;
+    return (
+      <Login onLogin={handleLogin} onRegister={() => setShowRegister(true)} />
+    );
   }
 
-  const closeConfirmDialog = () => setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+  const closeConfirmDialog = () =>
+    setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
 
   const confirmDialogElement = (
     <ConfirmDialog
@@ -716,16 +758,17 @@ function App() {
   if (showProfile) {
     if (showChangePassword) {
       return (
-        <div className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}>
-          <Header
-            darkMode={darkMode}
-            onToggleTheme={toggleDarkMode}
-            onOpenProfile={() => setShowChangePassword(false)}
-            profileLabel="Back to profile"
-          />
+        <div
+          className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}
+        >
+          <Header darkMode={darkMode} onToggleTheme={toggleDarkMode} />
           {toastElement}
           <main className={`${styles.main} ${styles.narrowMain}`}>
-            <button type="button" className={styles.backButton} onClick={() => setShowChangePassword(false)}>
+            <button
+              type="button"
+              className={styles.backButton}
+              onClick={() => setShowChangePassword(false)}
+            >
               <ArrowLeft size={16} aria-hidden="true" />
               Back to profile
             </button>
@@ -750,18 +793,19 @@ function App() {
     const initials = getInitials(profileName);
 
     return (
-      <div className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}>
-        <Header
-          darkMode={darkMode}
-          onToggleTheme={toggleDarkMode}
-          onOpenProfile={() => setShowProfile(false)}
-          profileLabel="Dashboard"
-        />
+      <div
+        className={`${darkMode ? styles.dark : styles.light} ${styles.pageShell}`}
+      >
+        <Header darkMode={darkMode} onToggleTheme={toggleDarkMode} />
 
         {toastElement}
 
         <main className={`${styles.main} ${styles.narrowMain}`}>
-          <button type="button" className={styles.backButton} onClick={() => setShowProfile(false)}>
+          <button
+            type="button"
+            className={styles.backButton}
+            onClick={() => setShowProfile(false)}
+          >
             <ArrowLeft size={16} aria-hidden="true" />
             Back to dashboard
           </button>
@@ -769,7 +813,9 @@ function App() {
           <header className={styles.pageHeading}>
             <p className={styles.eyebrow}>Account settings</p>
             <h1 className={styles.pageTitle}>Your profile</h1>
-            <p className={styles.pageSubtitle}>Manage your personal details and account security.</p>
+            <p className={styles.pageSubtitle}>
+              Manage your personal details and account security.
+            </p>
           </header>
 
           <section className={styles.profileHero} aria-label="Profile photo">
@@ -777,7 +823,10 @@ function App() {
               {profileImagePreview ? (
                 <img src={profileImagePreview} alt="Selected profile preview" />
               ) : user.profile_picture ? (
-                <img src={resolveAvatar(user.profile_picture)} alt={`${profileName}'s profile`} />
+                <img
+                  src={resolveAvatar(user.profile_picture)}
+                  alt={`${profileName}'s profile`}
+                />
               ) : (
                 <span aria-hidden="true">{initials || "EF"}</span>
               )}
@@ -805,7 +854,11 @@ function App() {
 
                     if (!file) return;
 
-                    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                    if (
+                      !["image/jpeg", "image/png", "image/webp"].includes(
+                        file.type,
+                      )
+                    ) {
                       showToast("Choose a JPG, PNG, or WEBP image.", "error");
                       return;
                     }
@@ -857,7 +910,8 @@ function App() {
                     setConfirmDialog({
                       isOpen: true,
                       title: "Remove profile photo?",
-                      message: "Your photo will be deleted and replaced with your initials.",
+                      message:
+                        "Your photo will be deleted and replaced with your initials.",
                       confirmText: "Remove photo",
                       danger: true,
                       onConfirm: async () => {
@@ -873,7 +927,10 @@ function App() {
             </div>
           </section>
 
-          <section className={styles.settingsCard} aria-labelledby="personal-details-title">
+          <section
+            className={styles.settingsCard}
+            aria-labelledby="personal-details-title"
+          >
             <div className={styles.settingsHeading}>
               <p className={styles.eyebrow}>Personal details</p>
               <h2 id="personal-details-title">Profile information</h2>
@@ -881,7 +938,10 @@ function App() {
 
             <div className={styles.settingsRow}>
               <div className={styles.settingsMeta}>
-                <label htmlFor="profile-name-input" className={styles.settingsLabel}>
+                <label
+                  htmlFor="profile-name-input"
+                  className={styles.settingsLabel}
+                >
                   Full name
                 </label>
                 {isEditingName ? (
@@ -895,13 +955,23 @@ function App() {
                     autoFocus
                     disabled={profileSaving}
                     aria-invalid={!editedProfileName.trim()}
-                    aria-describedby={!editedProfileName.trim() ? "profile-name-error" : undefined}
+                    aria-describedby={
+                      !editedProfileName.trim()
+                        ? "profile-name-error"
+                        : undefined
+                    }
                   />
                 ) : (
-                  <span className={styles.settingsValue}>{user.name || "ExpenseFlow User"}</span>
+                  <span className={styles.settingsValue}>
+                    {user.name || "ExpenseFlow User"}
+                  </span>
                 )}
                 {isEditingName && !editedProfileName.trim() && (
-                  <span id="profile-name-error" className={styles.inlineError} role="alert">
+                  <span
+                    id="profile-name-error"
+                    className={styles.inlineError}
+                    role="alert"
+                  >
                     Name cannot be empty.
                   </span>
                 )}
@@ -952,7 +1022,10 @@ function App() {
             </div>
           </section>
 
-          <section className={styles.settingsCard} aria-labelledby="security-title">
+          <section
+            className={styles.settingsCard}
+            aria-labelledby="security-title"
+          >
             <div className={styles.settingsHeading}>
               <p className={styles.eyebrow}>Account security</p>
               <h2 id="security-title">Security</h2>
@@ -964,9 +1037,15 @@ function App() {
               </span>
               <div className={styles.settingsMeta}>
                 <strong className={styles.settingsValue}>Password</strong>
-                <p className={styles.settingsHint}>Update your password to keep your account secure.</p>
+                <p className={styles.settingsHint}>
+                  Update your password to keep your account secure.
+                </p>
               </div>
-              <button type="button" className={styles.secondaryButton} onClick={() => setShowChangePassword(true)}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setShowChangePassword(true)}
+              >
                 Change password
               </button>
             </div>
@@ -976,10 +1055,18 @@ function App() {
                 <MonitorSmartphone size={18} />
               </span>
               <div className={styles.settingsMeta}>
-                <strong className={styles.settingsValue}>Active sessions</strong>
-                <p className={styles.settingsHint}>Sign out from every device where your account is active.</p>
+                <strong className={styles.settingsValue}>
+                  Active sessions
+                </strong>
+                <p className={styles.settingsHint}>
+                  Sign out from every device where your account is active.
+                </p>
               </div>
-              <button type="button" className={styles.dangerButton} onClick={() => setShowLogoutAllModal(true)}>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                onClick={() => setShowLogoutAllModal(true)}
+              >
                 Log out all devices
               </button>
             </div>
@@ -990,9 +1077,15 @@ function App() {
               </span>
               <div className={styles.settingsMeta}>
                 <strong className={styles.settingsValue}>Sign out</strong>
-                <p className={styles.settingsHint}>Sign out of this session only.</p>
+                <p className={styles.settingsHint}>
+                  Sign out of this session only.
+                </p>
               </div>
-              <button type="button" className={styles.secondaryButton} onClick={handleLogout}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={handleLogout}
+              >
                 Log out
               </button>
             </div>
@@ -1032,25 +1125,36 @@ function App() {
             />
           )}
 
-          <footer className={styles.footer}>ExpenseFlow · Your finances, organized.</footer>
+          <footer className={styles.footer}>
+            ExpenseFlow · Your finances, organized.
+          </footer>
         </main>
       </div>
     );
   }
 
-  const statExpenses = includeCapital ? expenses : expenses.filter((item) => !isCapitalExpense(item));
+  const statExpenses = includeCapital
+    ? expenses
+    : expenses.filter((item) => !isCapitalExpense(item));
   const capitalCount = expenses.filter((item) => isCapitalExpense(item)).length;
 
-  const totalSpent = statExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const totalSpent = statExpenses.reduce(
+    (sum, item) => sum + Number(item.amount || 0),
+    0,
+  );
 
   const largestExpense = statExpenses.reduce(
-    (largest, item) => (Number(item.amount) > Number(largest?.amount || 0) ? item : largest),
+    (largest, item) =>
+      Number(item.amount) > Number(largest?.amount || 0) ? item : largest,
     null,
   );
 
   const categoryCount = new Set(statExpenses.map((item) => item.category)).size;
 
-  const totalIncome = income.reduce((total, item) => total + Number(item.amount), 0);
+  const totalIncome = income.reduce(
+    (total, item) => total + Number(item.amount),
+    0,
+  );
   const monthlyIncome = Number(incomeSummary?.summary?.monthly_income ?? 0);
   const incomeTransactionCount = income.length;
 
@@ -1059,7 +1163,9 @@ function App() {
     .filter((item) => {
       if (!item.created_at) return false;
       const d = new Date(item.created_at);
-      const isThisMonth = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      const isThisMonth =
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear();
       return isThisMonth && !isCapitalExpense(item);
     })
     .reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1070,20 +1176,26 @@ function App() {
       if (!item.created_at) return false;
       const d = new Date(item.created_at);
       const isLastMonth =
-        d.getMonth() === lastMonthDate.getMonth() && d.getFullYear() === lastMonthDate.getFullYear();
+        d.getMonth() === lastMonthDate.getMonth() &&
+        d.getFullYear() === lastMonthDate.getFullYear();
       return isLastMonth && !isCapitalExpense(item);
     })
     .reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   const spendingDiff = monthlySpent - lastMonthSpent;
   const spendingPercentChange =
-    lastMonthSpent > 0 ? Math.round((Math.abs(spendingDiff) / lastMonthSpent) * 100) : 0;
+    lastMonthSpent > 0
+      ? Math.round((Math.abs(spendingDiff) / lastMonthSpent) * 100)
+      : 0;
   const greetingName = (user.name || "there").trim().split(/\s+/)[0];
   const netThisMonth = monthlyIncome - monthlySpent;
 
   const filteredexpenses = expenses.filter((expense) => {
-    const matchesSearch = expense.name.toLowerCase().includes(searchterm.toLowerCase());
-    const matchesCategory = filterCategory === "All" || expense.category === filterCategory;
+    const matchesSearch = expense.name
+      .toLowerCase()
+      .includes(searchterm.toLowerCase());
+    const matchesCategory =
+      filterCategory === "All" || expense.category === filterCategory;
 
     let matchesDate = true;
     if (expense.created_at) {
@@ -1103,7 +1215,8 @@ function App() {
         matchesDate = expenseDate >= startOfWeek;
       } else if (dateRangeFilter === "thisMonth") {
         matchesDate =
-          expenseDate.getMonth() === now.getMonth() && expenseDate.getFullYear() === now.getFullYear();
+          expenseDate.getMonth() === now.getMonth() &&
+          expenseDate.getFullYear() === now.getFullYear();
       } else if (dateRangeFilter === "last30") {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(now.getDate() - 30);
@@ -1143,7 +1256,9 @@ function App() {
   };
 
   return (
-    <div className={`${darkMode ? styles.dark : styles.light} ${styles.appShell}`}>
+    <div
+      className={`${darkMode ? styles.dark : styles.light} ${styles.appShell}`}
+    >
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
@@ -1178,9 +1293,17 @@ function App() {
           ))}
         </nav>
 
-        <button type="button" className={styles.sideProfile} onClick={openProfile}>
+        <button
+          type="button"
+          className={styles.sideProfile}
+          onClick={openProfile}
+        >
           {user?.profile_picture ? (
-            <img src={resolveAvatar(user.profile_picture)} alt="" className={styles.sideAvatarImg} />
+            <img
+              src={resolveAvatar(user.profile_picture)}
+              alt=""
+              className={styles.sideAvatarImg}
+            />
           ) : (
             <span className={styles.sideAvatar} aria-hidden="true">
               {getInitials(user?.name)}
@@ -1190,21 +1313,43 @@ function App() {
             <strong>{user?.name || "My account"}</strong>
             <small>View profile</small>
           </span>
-          <ChevronRight size={16} aria-hidden="true" className={styles.sideChevron} />
+          <ChevronRight
+            size={16}
+            aria-hidden="true"
+            className={styles.sideChevron}
+          />
         </button>
       </aside>
 
       <div className={styles.workspace}>
-        <Header darkMode={darkMode} onToggleTheme={toggleDarkMode} onOpenProfile={openProfile} compact />
-
+        <Header
+          darkMode={darkMode}
+          onToggleTheme={toggleDarkMode}
+          onOpenProfile={openProfile}
+          compact
+          avatarSrc={
+            user?.profile_picture
+              ? resolveAvatar(user.profile_picture)
+              : undefined
+          }
+          initials={getInitials(user?.name)}
+        />
         {toastElement}
 
         <main id="main-content" className={styles.main}>
-          <section id="overview" className={styles.overview} aria-labelledby="overview-title">
+          <section
+            id="overview"
+            className={styles.overview}
+            aria-labelledby="overview-title"
+          >
             <div className={styles.overviewHeading}>
               <div>
                 <p className={styles.eyebrow}>
-                  {now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
+                  {now.toLocaleDateString("en-IN", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
                 </p>
                 <h1 id="overview-title" className={styles.pageTitle}>
                   Good to see you, {greetingName}.
@@ -1240,15 +1385,23 @@ function App() {
               <div className={styles.statGrid} aria-label="Expense summary">
                 <article className={styles.statCard}>
                   <div className={styles.statTop}>
-                    <span>{includeCapital ? "Total spent" : "Operating spend"}</span>
+                    <span>
+                      {includeCapital ? "Total spent" : "Operating spend"}
+                    </span>
                     <span className={styles.statIcon} aria-hidden="true">
                       <IndianRupee size={16} />
                     </span>
                   </div>
-                  <strong className={styles.statValue}>{formatINR(totalSpent, { whole: true })}</strong>
+                  <strong className={styles.statValue}>
+                    {formatINR(totalSpent, { whole: true })}
+                  </strong>
                   <span
                     className={`${styles.statFoot} ${
-                      lastMonthSpent === 0 ? "" : spendingDiff <= 0 ? styles.trendGood : styles.trendBad
+                      lastMonthSpent === 0
+                        ? ""
+                        : spendingDiff <= 0
+                          ? styles.trendGood
+                          : styles.trendBad
                     }`}
                   >
                     {lastMonthSpent === 0
@@ -1264,11 +1417,14 @@ function App() {
                       <Wallet size={16} />
                     </span>
                   </div>
-                  <strong className={`${styles.statValue} ${netThisMonth < 0 ? styles.negative : ""}`}>
+                  <strong
+                    className={`${styles.statValue} ${netThisMonth < 0 ? styles.negative : ""}`}
+                  >
                     {formatINR(netThisMonth, { whole: true })}
                   </strong>
                   <span className={styles.statFoot}>
-                    {formatINR(monthlyIncome, { whole: true })} in · {formatINR(monthlySpent, { whole: true })} out
+                    {formatINR(monthlyIncome, { whole: true })} in ·{" "}
+                    {formatINR(monthlySpent, { whole: true })} out
                   </span>
                 </article>
 
@@ -1279,7 +1435,9 @@ function App() {
                       <Receipt size={16} />
                     </span>
                   </div>
-                  <strong className={styles.statValue}>{statExpenses.length}</strong>
+                  <strong className={styles.statValue}>
+                    {statExpenses.length}
+                  </strong>
                   <span className={styles.statFoot}>
                     {categoryCount} of {categories.length} categories used
                   </span>
@@ -1293,17 +1451,25 @@ function App() {
                     </span>
                   </div>
                   <strong className={styles.statValue}>
-                    {formatINR(largestExpense ? largestExpense.amount : 0, { whole: true })}
+                    {formatINR(largestExpense ? largestExpense.amount : 0, {
+                      whole: true,
+                    })}
                   </strong>
                   <span className={styles.statFoot}>
-                    {largestExpense ? `${largestExpense.name} · ${largestExpense.category}` : "Add your first expense"}
+                    {largestExpense
+                      ? `${largestExpense.name} · ${largestExpense.category}`
+                      : "Add your first expense"}
                   </span>
                 </article>
               </div>
             </div>
           </section>
 
-          <section id="analytics" className={styles.splitGrid} aria-label="Analytics and new expense">
+          <section
+            id="analytics"
+            className={styles.splitGrid}
+            aria-label="Analytics and new expense"
+          >
             <div className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
@@ -1323,7 +1489,10 @@ function App() {
                   </div>
                 }
               >
-                <Expensechart expenses={filteredexpenses} includeCapital={includeCapital} />
+                <Expensechart
+                  expenses={filteredexpenses}
+                  includeCapital={includeCapital}
+                />
               </Suspense>
             </div>
 
@@ -1334,11 +1503,19 @@ function App() {
                   <h2>Add an expense</h2>
                 </div>
               </div>
-              <Expenseform categories={categories} setExpenses={setExpenses} showToast={showToast} />
+              <Expenseform
+                categories={categories}
+                setExpenses={setExpenses}
+                showToast={showToast}
+              />
             </div>
           </section>
 
-          <section id="transactions" className={styles.section} aria-labelledby="transactions-title">
+          <section
+            id="transactions"
+            className={styles.section}
+            aria-labelledby="transactions-title"
+          >
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Your activity</p>
               <h2 id="transactions-title">Transactions</h2>
@@ -1347,7 +1524,11 @@ function App() {
 
             <div className={styles.controls} role="search">
               <div className={styles.searchWrap}>
-                <Search size={16} className={styles.searchIcon} aria-hidden="true" />
+                <Search
+                  size={16}
+                  className={styles.searchIcon}
+                  aria-hidden="true"
+                />
                 <label htmlFor="expense-search" className="sr-only">
                   Search expenses
                 </label>
@@ -1387,8 +1568,10 @@ function App() {
               >
                 <option value="All">All categories</option>
                 {categories.map((category) => {
-                  const categoryName = typeof category === "string" ? category : category.name;
-                  const categoryId = typeof category === "string" ? category : category.id;
+                  const categoryName =
+                    typeof category === "string" ? category : category.name;
+                  const categoryId =
+                    typeof category === "string" ? category : category.id;
                   return (
                     <option key={categoryId} value={categoryName}>
                       {categoryName}
@@ -1436,7 +1619,11 @@ function App() {
             />
           </section>
 
-          <section id="income" className={styles.section} aria-labelledby="income-title">
+          <section
+            id="income"
+            className={styles.section}
+            aria-labelledby="income-title"
+          >
             <div className={styles.sectionHeading}>
               <p className={styles.eyebrow}>Your earnings</p>
               <h2 id="income-title">Income</h2>
@@ -1478,7 +1665,11 @@ function App() {
                     <h2>Add income</h2>
                   </div>
                 </div>
-                <IncomeForm categories={incomeCategories} setIncome={setIncome} showToast={showToast} />
+                <IncomeForm
+                  categories={incomeCategories}
+                  setIncome={setIncome}
+                  showToast={showToast}
+                />
               </div>
 
               <IncomeList
@@ -1497,11 +1688,15 @@ function App() {
                 incomeLoading={incomeLoading}
                 incomeError={incomeError}
                 onCancelEdit={() => setIncomeEditingId(null)}
+                editedDate={incomeEditedDate}
+                setEditedDate={setIncomeEditedDate}
               />
             </div>
           </section>
 
-          <footer className={styles.footer}>ExpenseFlow · Your finances, organized.</footer>
+          <footer className={styles.footer}>
+            ExpenseFlow · Your finances, organized.
+          </footer>
         </main>
       </div>
 

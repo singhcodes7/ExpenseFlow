@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "../db.js";
 import { authenticateToken } from "../middleware/auth.js";
-
+import { entryDateSchema } from "../lib/entryDate.js";
 const router = Router();
 
 // Example backend route snippet
@@ -95,7 +95,7 @@ router.put("/expenses/:id", authenticateToken, async (req: any, res: any) => {
         recurrence_interval: z.enum(['weekly', 'monthly', 'yearly']).nullable().optional(),
         payment_mode: z.string().trim().min(1).max(50).optional().default('UPI'),
         is_capital_expense: z.boolean().optional().default(false),
-        created_at: z.string().optional().nullable(),
+        created_at: entryDateSchema,
     });
 
     const parsed = schema.safeParse(req.body);

@@ -1,6 +1,6 @@
 import { Pencil, Trash2, Wallet, AlertTriangle } from "lucide-react";
 import styles from "../EXPENSE LIST/Expenselist.module.css";
-import { formatINR, formatDate } from "../../utils/currency";
+import { formatINR, formatDate, todayISO } from "../../utils/currency";
 
 function IncomeList({
   income = [],
@@ -18,6 +18,8 @@ function IncomeList({
   incomeLoading,
   incomeError,
   onCancelEdit,
+  editedDate,
+  setEditedDate,
 }) {
   return (
     <div className={styles.card}>
@@ -31,7 +33,11 @@ function IncomeList({
       </div>
 
       {incomeLoading ? (
-        <div className={styles.skeletonList} role="status" aria-label="Loading income">
+        <div
+          className={styles.skeletonList}
+          role="status"
+          aria-label="Loading income"
+        >
           {[0, 1, 2].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <span className={styles.skeletonDot} />
@@ -42,7 +48,10 @@ function IncomeList({
         </div>
       ) : incomeError ? (
         <div className={styles.empty} role="alert">
-          <span className={`${styles.emptyIcon} ${styles.emptyIconDanger}`} aria-hidden="true">
+          <span
+            className={`${styles.emptyIcon} ${styles.emptyIconDanger}`}
+            aria-hidden="true"
+          >
             <AlertTriangle size={20} />
           </span>
           <p>Couldn&apos;t load income</p>
@@ -54,7 +63,9 @@ function IncomeList({
             <Wallet size={20} />
           </span>
           <p>No income yet</p>
-          <span>Add your salary or other earnings to see your full picture.</span>
+          <span>
+            Add your salary or other earnings to see your full picture.
+          </span>
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -78,7 +89,10 @@ function IncomeList({
                 const isEditing = editingId === item.id;
 
                 return (
-                  <tr key={item.id} className={`${styles.tableRow} ${isEditing ? styles.editingRow : ""}`}>
+                  <tr
+                    key={item.id}
+                    className={`${styles.tableRow} ${isEditing ? styles.editingRow : ""}`}
+                  >
                     <td className={styles.nameTd} data-label="Source">
                       {isEditing ? (
                         <input
@@ -89,18 +103,34 @@ function IncomeList({
                         />
                       ) : (
                         <div className={styles.nameCell}>
-                          <span className={`${styles.transactionIcon} ${styles.iconIncome}`} aria-hidden="true">
+                          <span
+                            className={`${styles.transactionIcon} ${styles.iconIncome}`}
+                            aria-hidden="true"
+                          >
                             {item.name?.charAt(0)?.toUpperCase() || "I"}
                           </span>
                           <div className={styles.nameStack}>
-                            <span className={styles.expenseName}>{item.name}</span>
+                            <span className={styles.expenseName}>
+                              {item.name}
+                            </span>
                           </div>
                         </div>
                       )}
                     </td>
 
                     <td className={styles.dateCell} data-label="Date">
-                      {formatDate(item.created_at)}
+                      {isEditing ? (
+                        <input
+                          className={styles.editInput}
+                          type="date"
+                          value={editedDate}
+                          max={todayISO()}
+                          onChange={(e) => setEditedDate(e.target.value)}
+                          aria-label="Income date"
+                        />
+                      ) : (
+                        formatDate(item.created_at)
+                      )}
                     </td>
 
                     <td data-label="Category">
@@ -112,7 +142,10 @@ function IncomeList({
                           aria-label="Income category"
                         >
                           {categories.map((category) => {
-                            const value = typeof category === "string" ? category : category.name;
+                            const value =
+                              typeof category === "string"
+                                ? category
+                                : category.name;
                             return (
                               <option key={value} value={value}>
                                 {value}
@@ -121,7 +154,9 @@ function IncomeList({
                           })}
                         </select>
                       ) : (
-                        <span className={`${styles.badge} ${styles.other}`}>{item.category}</span>
+                        <span className={`${styles.badge} ${styles.other}`}>
+                          {item.category}
+                        </span>
                       )}
                     </td>
 
@@ -138,17 +173,27 @@ function IncomeList({
                           aria-label="Income amount"
                         />
                       ) : (
-                        <span className={styles.amountIn}>+{formatINR(item.amount)}</span>
+                        <span className={styles.amountIn}>
+                          +{formatINR(item.amount)}
+                        </span>
                       )}
                     </td>
 
                     <td className={styles.actions}>
                       {isEditing ? (
                         <div className={styles.editActions}>
-                          <button type="button" className={styles.cancelButton} onClick={onCancelEdit}>
+                          <button
+                            type="button"
+                            className={styles.cancelButton}
+                            onClick={onCancelEdit}
+                          >
                             Cancel
                           </button>
-                          <button type="button" className={styles.saveButton} onClick={() => saveIncome(item.id)}>
+                          <button
+                            type="button"
+                            className={styles.saveButton}
+                            onClick={() => saveIncome(item.id)}
+                          >
                             Save
                           </button>
                         </div>
@@ -166,7 +211,9 @@ function IncomeList({
                           <button
                             type="button"
                             className={`${styles.iconButton} ${styles.iconButtonDanger}`}
-                            onClick={() => confirmDeleteIncome?.(item.id, item.name)}
+                            onClick={() =>
+                              confirmDeleteIncome?.(item.id, item.name)
+                            }
                             aria-label={`Delete ${item.name}`}
                             title="Delete"
                           >

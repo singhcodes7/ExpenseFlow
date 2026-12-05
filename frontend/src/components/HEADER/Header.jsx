@@ -1,7 +1,7 @@
 import styles from "./Header.module.css";
-import { Sun, Moon, UserRound, IndianRupee } from "lucide-react";
+import { Sun, Moon, IndianRupee } from "lucide-react";
 
-function Header({ darkMode, onToggleTheme, onOpenProfile, compact = false, profileLabel = "My profile" }) {
+function Header({ darkMode, onToggleTheme, onOpenProfile, compact = false, avatarSrc, initials }) {
   return (
     <header className={`${styles.header} ${compact ? styles.compact : ""}`}>
       <div className={styles.inner}>
@@ -31,10 +31,21 @@ function Header({ darkMode, onToggleTheme, onOpenProfile, compact = false, profi
             {darkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
 
-          <button type="button" className={styles.profileButton} onClick={onOpenProfile}>
-            <UserRound size={17} aria-hidden="true" />
-            <span className={styles.profileLabel}>{profileLabel}</span>
-          </button>
+          {compact && (
+            <button
+              type="button"
+              className={styles.avatarButton}
+              onClick={onOpenProfile}
+              aria-label="Open profile"
+              title="My profile"
+            >
+              {avatarSrc ? (
+                <img src={avatarSrc} alt="" className={styles.avatarImg} />
+              ) : (
+                <span aria-hidden="true">{initials}</span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </header>
