@@ -56,13 +56,17 @@ function BudgetCard({ totalSpent = 0 }) {
     }
   };
 
-  const percentage = Math.min(Math.round((totalSpent / budget) * 100), 100);
+  const percentage = Math.round((totalSpent / budget) * 100);
+  const progressBarWidth = Math.min(percentage, 100); // Cap at 100% for visual
+  const isOverBudget = percentage > 100;
   
   let statusColor = "#20C58A"; 
   let statusText = "On Track";
-  if (percentage >= 90) {
+  if (isOverBudget || percentage >= 90) {
     statusColor = "#EF4444"; 
-    statusText = "Budget Exceeded / Critical";
+    statusText = isOverBudget 
+      ? `Over budget by ${formatINR(totalSpent - budget)}`
+      : "Approaching Limit";
   } else if (percentage >= 75) {
     statusColor = "#F59E0B"; 
     statusText = "Approaching Limit";
@@ -113,13 +117,17 @@ function BudgetCard({ totalSpent = 0 }) {
           <div className={styles.progressContainer}>
             <div 
               className={styles.progressBar} 
-              style={{ width: `${percentage}%`, backgroundColor: statusColor }} 
+              style={{ width: `${progressBarWidth}%`, backgroundColor: statusColor }} 
             />
           </div>
 
           <div className={styles.footer}>
-            <span style={{ color: statusColor, fontWeight: 600 }}>● {statusText}</span>
-            <span className={styles.percentage}>{percentage}% used</span>
+            <span style={{ color: statusColor, fontWeight: 600, fontSize: "0.85rem" }}>
+              ● {statusText}
+            </span>
+            <span className={styles.percentage}>
+              {percentage}% {isOverBudget && "(exceeded)"}
+            </span>
           </div>
         </>
       )}

@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense, useCallback } from "react";
+import { LayoutDashboard, PieChart, RefreshCw, Plus, IndianRupee } from "lucide-react";
 import Header from "./components/HEADER/Header";
 import Expenseform from "./components/EXPENSE FORM/Expenseform";
 import IncomeForm from "./components/INCOME/Incomeform";
@@ -9,21 +10,24 @@ import Login from "./components/Login";
 import { apiRequest, apiUpload, refreshAccessToken, API_URL } from "./api";
 import ResetPassword from "./components/Resetpassword";
 import Register from "./components/REGISTER/Register";
-import Toast from "./components/TOAST/Toast";
 import ChangePassword from "./components/Changepassword";
 import BudgetCard from "./components/BUDGETS/BudgetCard";
 import ProfileCropModal from "./components/PROFILE/ProfileCropModal";
+import Toast from "./components/TOAST/Toast";
+import ConfirmDialog from "./components/MODALS/ConfirmDialog";
+import { useTheme } from "./components/THEME/useTheme";
 const Expensechart = lazy(
   () => import("./components/EXPENSE CHART/Expensechart"),
 );
 const NAV_ITEMS = [
-  { id: "overview", icon: "▦", label: "Overview" },
-  { id: "analytics", icon: "◔", label: "Analytics" },
-  { id: "transactions", icon: "⇄", label: "Transactions" },
-  { id: "add-expense", icon: "＋", label: "Add expense" },
-  { id: "income", icon: "₹", label: "Income" },
+  { id: "overview", icon: <LayoutDashboard size={18} />, label: "Overview" },
+  { id: "analytics", icon: <PieChart size={18} />, label: "Analytics" },
+  { id: "transactions", icon: <RefreshCw size={18} />, label: "Transactions" },
+  { id: "add-expense", icon: <Plus size={18} />, label: "Add expense" },
+  { id: "income", icon: <span style={{ fontSize: "18px", fontWeight: "bold" }}>₹</span>, label: "Income" },
 ];
 function App() {
+  const { darkMode, toggleDarkMode } = useTheme();
   const [showLogoutAllModal, setShowLogoutAllModal] = useState(false);
   const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
@@ -39,6 +43,16 @@ function App() {
   const [showCropModal, setShowCropModal] = useState(false);
   const [tempImageSrc, setTempImageSrc] = useState("");
   const [isEditingName, setIsEditingName] = useState(false);
+  
+  // Confirm dialog state
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Confirm",
+    danger: false,
+    onConfirm: null,
+  });
   const handleNavClick = (id) => {
     // ignore scroll updates while the smooth scroll is running
     navLocked.current = true;
@@ -104,6 +118,14 @@ function App() {
     type: "success",
   });
 
+  const showToast = useCallback((message, type = "success") => {
+    setToast({ message, type });
+  }, []);
+
+  const clearToast = useCallback(() => {
+    setToast({ message: "", type: "success" });
+  }, []);
+
   const [selectedProfileImage, setSelectedProfileImage] = useState(null);
   const [profileImagePreview, setProfileImagePreview] = useState("");
   useEffect(() => {
@@ -148,22 +170,6 @@ function App() {
   const [incomeEditedName, setIncomeEditedName] = useState("");
   const [incomeEditedAmount, setIncomeEditedAmount] = useState("");
   const [incomeEditedCategory, setIncomeEditedCategory] = useState("");
-
-  const [darkMode, setDarkMode] = useState(() => {
-    const savedTheme = localStorage.getItem("darkMode");
-
-    if (savedTheme === null) return false;
-
-    return JSON.parse(savedTheme);
-  });
-
-  const showToast = (message, type = "success") => {
-    setToast({ message, type });
-  };
-
-  const clearToast = () => {
-    setToast({ message: "", type: "success" });
-  };
 
   const loadCategories = async () => {
     setCategoriesLoading(true);
@@ -460,52 +466,62 @@ function App() {
     setIncomeEditedCategory(item.category);
   };
 
-  const deleteexpense = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this expense transaction?",
-    );
+  const confirmDeleteExpense = (id, expenseName) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: "Delete expense",
+      message: `Are you sure you want to delete the expense "${expenseName}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await apiRequest(`/expenses/${id}`, {
+            method: "DELETE",
+          });
 
-    if (!confirmed) return;
+          setExpenses((previous) =>
+            previous.filter((expense) => expense.id !== id),
+          );
 
-    try {
-      await apiRequest(`/expenses/${id}`, {
-        method: "DELETE",
-      });
-
-      setExpenses((previous) =>
-        previous.filter((expense) => expense.id !== id),
-      );
-
-      showToast("Expense deleted successfully!");
-    } catch (error) {
-      showToast(error.message || "Failed to delete expense.", "error");
-    }
+          showToast("Expense deleted successfully!");
+        } catch (error) {
+          showToast(error.message || "Failed to delete expense.", "error");
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
+      },
+    });
   };
 
-  const deleteIncome = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this income transaction?",
-    );
+  const confirmDeleteIncome = (id, incomeName) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: "Delete income",
+      message: `Are you sure you want to delete the income entry "${incomeName}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await apiRequest(`/income/${id}`, {
+            method: "DELETE",
+          });
 
-    if (!confirmed) return;
+          setIncome((prevIncome) => prevIncome.filter((item) => item.id !== id));
 
-    try {
-      await apiRequest(`/income/${id}`, {
-        method: "DELETE",
-      });
+          if (incomeEditingId === id) {
+            setIncomeEditingId(null);
+          }
 
-      setIncome((prevIncome) => prevIncome.filter((item) => item.id !== id));
+          await loadIncomeSummary();
 
-      if (incomeEditingId === id) {
-        setIncomeEditingId(null);
-      }
-
-      await loadIncomeSummary();
-
-      showToast("Income deleted successfully.");
-    } catch (error) {
-      showToast(error.message || "Unable to delete income.", "error");
-    }
+          showToast("Income deleted successfully.");
+        } catch (error) {
+          showToast(error.message || "Unable to delete income.", "error");
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
+      },
+    });
   };
 
   const saveExpense = async (id) => {
@@ -649,7 +665,7 @@ function App() {
         <div className={darkMode ? styles.dark : styles.light}>
           <Header
             darkMode={darkMode}
-            onToggleTheme={() => setDarkMode(!darkMode)}
+            onToggleTheme={toggleDarkMode}
             onOpenProfile={() => setShowChangePassword(false)}
           />
 
@@ -685,11 +701,13 @@ function App() {
       <div className={darkMode ? styles.dark : styles.light}>
         <Header
           darkMode={darkMode}
-          onToggleTheme={() => setDarkMode(!darkMode)}
+          onToggleTheme={toggleDarkMode}
           onOpenProfile={() => setShowProfile(false)}
         />
 
-        <Toast message={toast.message} type={toast.type} onClose={clearToast} />
+        {toast.message && (
+          <Toast message={toast.message} type={toast.type} onClose={clearToast} />
+        )}
 
         <main className={styles.main}>
           <section className={styles.profilePage}>
@@ -1164,7 +1182,7 @@ function App() {
               aria-current={activeSection === item.id ? "location" : undefined}
               onClick={() => handleNavClick(item.id)}
             >
-              <span>{item.icon}</span> {item.label}
+              {item.icon} {item.label}
             </a>
           ))}
         </nav>
@@ -1213,7 +1231,7 @@ function App() {
       <div className={styles.workspace}>
         <Header
           darkMode={darkMode}
-          onToggleTheme={() => setDarkMode(!darkMode)}
+          onToggleTheme={toggleDarkMode}
           onOpenProfile={() => {
             setEditedProfileName(user.name || "");
             setShowProfile(true);
@@ -1221,7 +1239,9 @@ function App() {
           compact
         />
 
-        <Toast message={toast.message} type={toast.type} onClose={clearToast} />
+        {toast.message && (
+          <Toast message={toast.message} type={toast.type} onClose={clearToast} />
+        )}
 
         <main className={styles.main}>
           <section id="overview" className={styles.dashboardHeading}>
@@ -1236,15 +1256,11 @@ function App() {
             </div>
           </section>
           <BudgetCard totalSpent={monthlySpent} />
-          <section
-            className={styles.statGrid}
-            aria-label="Expense summary"
-          ></section>
           <section className={styles.statGrid} aria-label="Expense summary">
             <article className={`${styles.statCard} ${styles.statPrimary}`}>
               <div className={styles.statTop}>
                 <span>Total expenses</span>
-                <span className={styles.statIcon}>₹</span>
+                <span className={styles.statIcon} style={{ background: "var(--surface-muted)", color: "var(--text-primary)", border: "1px solid var(--border)" }}><IndianRupee size={16} /></span>
               </div>
 
               <strong>{formattedTotal}</strong>
@@ -1262,7 +1278,7 @@ function App() {
             <article className={styles.statCard}>
               <div className={styles.statTop}>
                 <span>Transactions</span>
-                <span className={styles.statIcon}>⇄</span>
+                <span className={styles.statIcon}><RefreshCw size={16} /></span>
               </div>
 
               <strong>{expenses.length}</strong>
@@ -1285,8 +1301,8 @@ function App() {
 
             <article className={styles.statCard}>
               <div className={styles.statTop}>
-                <span>Largest expensE</span>
-                <span className={styles.statIcon}>₹</span>
+                <span>Largest expense</span>
+                <span className={styles.statIcon}><IndianRupee size={16} /></span>
               </div>
 
               <strong>
@@ -1426,7 +1442,7 @@ function App() {
             <Expenselist
               expenses={sortedExpenses}
               categories={categories}
-              deleteexpense={deleteexpense}
+              confirmDeleteExpense={confirmDeleteExpense}
               editingId={editingId}
               startEditing={startEditing}
               saveExpense={saveExpense}
@@ -1441,6 +1457,7 @@ function App() {
               expensesLoading={expensesLoading}
               expensesError={expensesError}
               onCancelEdit={() => setEditingId(null)}
+              showToast={showToast}
             />
           </section>
           <section id="income" className={styles.transactionsSection}>
@@ -1490,7 +1507,7 @@ function App() {
                 <IncomeList
                   income={income}
                   categories={incomeCategories}
-                  deleteIncome={deleteIncome}
+                  confirmDeleteIncome={confirmDeleteIncome}
                   editingId={incomeEditingId}
                   startEditing={startIncomeEditing}
                   saveIncome={saveIncome}
@@ -1512,6 +1529,17 @@ function App() {
           </footer>
         </main>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmText={confirmDialog.confirmText}
+        danger={confirmDialog.danger}
+        loading={false}
+      />
     </div>
   );
 }

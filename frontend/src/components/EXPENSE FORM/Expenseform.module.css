@@ -1,15 +1,19 @@
 .container {
-    width: 100%;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 25px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 19px;
-    box-shadow: var(--shadow);
-    transition: box-shadow 0.2s ease;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--border-radius-xl);
+  box-shadow: var(--shadow-xl);
+  transition: var(--transition-default);
+
+  &:hover {
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  }
 }
 
 .container:hover {
@@ -70,7 +74,11 @@
 .fields {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
+
+    & > .field:first-child {
+      margin-top: 0;
+    }
 }
 
 .field {
@@ -239,6 +247,55 @@
     to {
         transform: rotate(360deg);
     }
+}
+
+/* Checkbox fields (was inline styles) */
+
+.checkboxRow {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.checkbox {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--accent);
+    margin: 0;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.checkboxLabel {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: normal;
+    flex: 1;
+    min-width: 0;
+}
+
+.error {
+    color: #ef4444;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: -8px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.errorIcon {
+    font-size: 14px;
+}
+
+.errorText {
+    line-height: 1.4;
 }
 
 /* Footer */

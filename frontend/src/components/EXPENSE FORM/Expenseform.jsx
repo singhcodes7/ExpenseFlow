@@ -17,29 +17,51 @@ function Expenseform({ categories = [], setExpenses }) {
   const [isCapitalExpense, setIsCapitalExpense] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  
+  // Inline validation errors
+  const [nameError, setNameError] = useState("");
+  const [amountError, setAmountError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+
+  const validateForm = () => {
+    let isValid = true;
+    
+    if (!name.trim()) {
+      setNameError("Please enter a description for the expense.");
+      isValid = false;
+    } else {
+      setNameError("");
+    }
+    
+    if (!amount || Number(amount) <= 0) {
+      setAmountError("Please enter a valid amount greater than zero.");
+      isValid = false;
+    } else {
+      setAmountError("");
+    }
+    
+    if (category === "Other" && !customCategory.trim()) {
+      setCategoryError("Please enter a custom category name.");
+      isValid = false;
+    } else {
+      setCategoryError("");
+    }
+    
+    return isValid;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate before submission
+    if (!validateForm()) {
+      return;
+    }
 
     const trimmedName = name.trim();
     const parsedAmount = Number(amount);
     const selectedCategory =
       category === "Other" ? customCategory.trim() : getCategoryName(category);
-
-    if (!trimmedName) {
-      setError("Please enter a description for the expense.");
-      return;
-    }
-
-    if (!parsedAmount || parsedAmount <= 0) {
-      setError("Please enter a valid amount greater than zero.");
-      return;
-    }
-
-    if (!selectedCategory) {
-      setError("Please select or enter a valid category.");
-      return;
-    }
 
     setError("");
     setLoading(true);
@@ -67,6 +89,9 @@ function Expenseform({ categories = [], setExpenses }) {
       setRecurrenceInterval("monthly");
       setPaymentMode("UPI");
       setIsCapitalExpense(false);
+      setNameError("");
+      setAmountError("");
+      setCategoryError("");
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -76,7 +101,12 @@ function Expenseform({ categories = [], setExpenses }) {
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
-      {error && <div className={styles.error}>{error}</div>}
+      {error && (
+        <div className={styles.error} role="alert">
+          <span className={styles.errorIcon}>⚠</span>
+          <span className={styles.errorText}>{error}</span>
+        </div>
+      )}
 
       <div className={styles.field}>
         <label className={styles.fieldLabel} htmlFor="expense-name">
@@ -91,7 +121,19 @@ function Expenseform({ categories = [], setExpenses }) {
           onChange={(e) => setName(e.target.value)}
           maxLength={100}
           disabled={loading}
+          aria-invalid={!!nameError}
+          aria-describedby={nameError ? "expense-name-error" : undefined}
         />
+        {nameError && (
+          <div 
+            id="expense-name-error" 
+            className={styles.error}
+            role="alert"
+          >
+            <span className={styles.errorIcon}>⚠</span>
+            <span className={styles.errorText}>{nameError}</span>
+          </div>
+        )}
       </div>
 
       <div className={styles.field}>
@@ -108,7 +150,19 @@ function Expenseform({ categories = [], setExpenses }) {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           disabled={loading}
+          aria-invalid={!!amountError}
+          aria-describedby={amountError ? "expense-amount-error" : undefined}
         />
+        {amountError && (
+          <div 
+            id="expense-amount-error" 
+            className={styles.error}
+            role="alert"
+          >
+            <span className={styles.errorIcon}>⚠</span>
+            <span className={styles.errorText}>{amountError}</span>
+          </div>
+        )}
       </div>
 
       <div className={styles.field}>
@@ -121,6 +175,8 @@ function Expenseform({ categories = [], setExpenses }) {
           value={getCategoryName(category)}
           onChange={(e) => setCategory(e.target.value)}
           disabled={loading}
+          aria-invalid={!!categoryError}
+          aria-describedby={categoryError ? "expense-category-error" : undefined}
         >
           {categories.map((cat) => {
             const catName = typeof cat === "string" ? cat : cat.name;
@@ -132,6 +188,16 @@ function Expenseform({ categories = [], setExpenses }) {
           })}
           <option value="Other">Other (Custom category)</option>
         </select>
+        {categoryError && (
+          <div 
+            id="expense-category-error" 
+            className={styles.error}
+            role="alert"
+          >
+            <span className={styles.errorIcon}>⚠</span>
+            <span className={styles.errorText}>{categoryError}</span>
+          </div>
+        )}
       </div>
 
       {category === "Other" && (
@@ -170,55 +236,33 @@ function Expenseform({ categories = [], setExpenses }) {
         </select>
       </div>
 
-      <div
-        className={styles.field}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: "10px",
-          marginTop: "4px",
-        }}
-      >
+      <div className={`${styles.field} ${styles.checkboxRow}`}>
+        <label htmlFor="is-capital" className={styles.checkboxLabel}>
+          Mark as Capital Asset / Major Purchase <br/> (Excludes from monthly budget
+          limit)
+        </label>
         <input
           id="is-capital"
           type="checkbox"
+          className={styles.checkbox}
           checked={isCapitalExpense}
           onChange={(e) => setIsCapitalExpense(e.target.checked)}
           disabled={loading}
-          style={{ width: "18px", height: "18px", cursor: "pointer" }}
         />
-        <label
-          htmlFor="is-capital"
-          style={{ cursor: "pointer", fontSize: "14px", fontWeight: 500 }}
-        >
-          Mark as Capital Asset / Major Purchase (Excludes from monthly budget
-          limit)
-        </label>
       </div>
 
-      <div
-        className={styles.field}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: "10px",
-          marginTop: "4px",
-        }}
-      >
+      <div className={`${styles.field} ${styles.checkboxRow}`}>
+        <label htmlFor="is-recurring" className={styles.checkboxLabel}>
+          Make this a recurring subscription / expense
+        </label>
         <input
           id="is-recurring"
           type="checkbox"
+          className={styles.checkbox}
           checked={isRecurring}
           onChange={(e) => setIsRecurring(e.target.checked)}
           disabled={loading}
-          style={{ width: "18px", height: "18px", cursor: "pointer" }}
         />
-        <label
-          htmlFor="is-recurring"
-          style={{ cursor: "pointer", fontSize: "14px", fontWeight: 500 }}
-        >
-          Make this a recurring subscription / expense
-        </label>
       </div>
 
       {isRecurring && (

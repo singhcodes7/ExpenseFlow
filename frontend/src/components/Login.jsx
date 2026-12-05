@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { apiRequest } from "../api";
 import ForgotPassword from "./Forgotpassword";
+import { Shield } from "lucide-react";
 import "./Login.css";
 
 function Login({ onLogin, onRegister }) {
@@ -107,33 +108,38 @@ useEffect(() => {
     }
 
     return (
-        <main className="login-page">
-            <div className="login-glow login-glow-one"></div>
-            <div className="login-glow login-glow-two"></div>
+        <main className="auth-page">
+            <div className="auth-glow auth-glow-one"></div>
+            <div className="auth-glow auth-glow-two"></div>
 
-            <section className="login-card">
-                <div className="login-brand">
-                    <span>Expense<span className="brand-accent">Flow</span></span>
+            <section className="auth-card">
+                <div className="auth-brand">
+                    <div className="auth-brand-icon">
+                        <Shield />
+                    </div>
+                    <span>
+                        Expense<span className="brand-accent">Flow</span>
+                    </span>
                 </div>
 
-                <div className="login-heading">
-                    <p className="login-eyebrow">
+                <div className="auth-heading">
+                    <p className="auth-eyebrow">
                         {otpStep ? "TWO-STEP VERIFICATION" : "WELCOME BACK"}
                     </p>
                     <h1>
                         {otpStep ? "Check your email." : "Good to see you."}
                     </h1>
-                    <p className="login-subtitle">
+                    <p className="auth-subtitle">
                         {otpStep
                             ? `Enter the six-digit code sent to ${email}.`
                             : "Sign in to manage your money smarter."}
                     </p>
                 </div>
 
-                <form onSubmit={handleSubmit} className="login-form">
+                <form onSubmit={handleSubmit} className="auth-form">
                     {!otpStep ? (
                         <>
-                            <div className="login-field">
+                            <div className="auth-field">
                                 <label htmlFor="email">Email address</label>
                                 <input
                                     id="email"
@@ -146,19 +152,9 @@ useEffect(() => {
                                 />
                             </div>
 
-                            <div className="login-field">
-                                <div className="login-password-heading">
-                                    <label htmlFor="password">Password</label>
-                                    <button
-                                        type="button"
-                                        className="forgot-link"
-                                        onClick={() => setShowForgotPassword(true)}
-                                    >
-                                        Forgot password?
-                                    </button>
-                                </div>
-
+                            <div className="auth-field">
                                 <div className="password-input-wrap">
+                                    <label htmlFor="password">Password</label>
                                     <input
                                         id="password"
                                         type={showPassword ? "text" : "password"}
@@ -179,10 +175,17 @@ useEffect(() => {
                                         {showPassword ? "Hide" : "Show"}
                                     </button>
                                 </div>
+                                <button
+                                    type="button"
+                                    className="forgot-link"
+                                    onClick={() => setShowForgotPassword(true)}
+                                >
+                                    Forgot password?
+                                </button>
                             </div>
                         </>
                     ) : (
-                        <div className="login-field">
+                        <div className="auth-field">
                             <label htmlFor="otp">Six-digit email code</label>
                             <input
                                 id="otp"
@@ -203,13 +206,13 @@ useEffect(() => {
                     )}
 
                     {message && (
-                        <div className="login-security" role="status">
+                        <div className="auth-security" role="status">
                             {message}
                         </div>
                     )}
 
                     {error && (
-                        <div className="login-error" role="alert">
+                        <div className="auth-error" role="alert">
                             <span aria-hidden="true">!</span>
                             {error}
                         </div>
@@ -217,12 +220,12 @@ useEffect(() => {
 
                     <button
                         type="submit"
-                        className="login-submit"
+                        className="auth-submit"
                         disabled={loading || (otpStep && otp.length !== 6)}
                     >
                         {loading ? (
                             <>
-                                <span className="login-spinner"></span>
+                                <span className="auth-spinner"></span>
                                 {otpStep ? "Verifying your identity..." : "Authenticating..."}
                             </>
                         ) : (
@@ -232,32 +235,30 @@ useEffect(() => {
                             </>
                         )}
                     </button>
-                    
 
-{otpStep && (
-    <button
-        type="button"
-        className="forgot-link resend-otp-button"
-        onClick={handleResendLoginOtp}
-        disabled={loading || resendingOtp || resendCooldown > 0}
-        aria-live="polite"
-    >
-        {resendingOtp ? (
-            "Sending code..."
-        ) : resendCooldown > 0 ? (
-            <>
-                Resend OTP in{" "}
-                <span className="resend-otp-timer">
-                    {String(Math.floor(resendCooldown / 60)).padStart(2, "0")}:
-                    {String(resendCooldown % 60).padStart(2, "0")}
-                </span>
-            </>
-        ) : (
-            "Resend OTP"
-        )}
-    </button>
-)}
-
+                    {otpStep && (
+                        <button
+                            type="button"
+                            className="forgot-link resend-otp-button"
+                            onClick={handleResendLoginOtp}
+                            disabled={loading || resendingOtp || resendCooldown > 0}
+                            aria-live="polite"
+                        >
+                            {resendingOtp ? (
+                                "Sending code..."
+                            ) : resendCooldown > 0 ? (
+                                <>
+                                    Resend OTP in{" "}
+                                    <span className="resend-otp-timer">
+                                        {String(Math.floor(resendCooldown / 60)).padStart(2, "0")}:
+                                        {String(resendCooldown % 60).padStart(2, "0")}
+                                    </span>
+                                </>
+                            ) : (
+                                "Resend OTP"
+                            )}
+                        </button>
+                    )}
 
                     {otpStep && (
                         <button
@@ -276,26 +277,13 @@ useEffect(() => {
                     )}
                 </form>
 
-                <div className="login-security">
-                    <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <rect x="4" y="10" width="16" height="11" rx="2" />
-                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                    </svg>
+                <div className="auth-security">
+                    <Shield size={16} />
                     Your financial data stays protected.
                 </div>
 
                 {!otpStep && (
-                    <p className="login-subtitle">
+                    <p className="auth-footer">
                         Don't have an account?{" "}
                         <button
                             type="button"
@@ -308,7 +296,7 @@ useEffect(() => {
                 )}
             </section>
 
-            <p className="login-footer">
+            <p className="auth-footer">
                 Spend wisely. Save consistently. <span>Build your future.</span>
             </p>
         </main>

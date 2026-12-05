@@ -1,6 +1,18 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { apiRequest } from "../api";
-import styles from "../App.module.css";
+import styles from "./Changepassword.module.css";
+
+// Helper function to check password strength - moved outside component
+const checkPasswordStrength = (password) => {
+  let strength = "weak";
+  if (password.length >= 8) {
+    strength = "medium";
+    if (/[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
+      strength = "strong";
+    }
+  }
+  return strength;
+};
 
 function ChangePassword({ onBack, onPasswordChanged }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -9,6 +21,16 @@ function ChangePassword({ onBack, onPasswordChanged }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  
+  // Use useMemo to calculate derived state
+  const passwordMatch = useMemo(() => {
+    if (!newPassword && !confirmPassword) return true;
+    return !newPassword || !confirmPassword || newPassword === confirmPassword;
+  }, [newPassword, confirmPassword]);
+  
+  const passwordStrength = useMemo(() => {
+    return newPassword ? checkPasswordStrength(newPassword) : "";
+  }, [newPassword]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -17,7 +39,7 @@ function ChangePassword({ onBack, onPasswordChanged }) {
     setMessage("");
     setError("");
 
-    if (newPassword !== confirmPassword) {
+    if (!passwordMatch) {
       setError("New passwords do not match.");
       return;
     }
@@ -48,16 +70,16 @@ function ChangePassword({ onBack, onPasswordChanged }) {
   };
 
   return (
-    <section className={styles.profileCard} style={{ maxWidth: "600px", margin: "0 auto" }}>
+    <section className={styles.profileCard}>
       <div className={styles.profileCardHeading}>
-        <p className={styles.profileEyebrow}>SECURITY</p>
-        <h2>Change password</h2>
-        <p className={styles.profileCardDescription}>
+        <p className={styles.securityLabel}>SECURITY</p>
+        <h2 className={styles.profileCardTitle}>Change password</h2>
+        <p className={styles.profileCardSubtitle}>
           Ensure your account is using a long, secure password.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} style={{ marginTop: "20px" }}>
+      <form onSubmit={handleSubmit}>
         <div className={styles.profileField}>
           <label className={styles.profileLabel} htmlFor="currentPassword">Current password</label>
           <input
@@ -69,6 +91,7 @@ function ChangePassword({ onBack, onPasswordChanged }) {
             onChange={(e) => setCurrentPassword(e.target.value)}
             required
             disabled={loading}
+            aria-label="Current password"
           />
         </div>
 
@@ -83,6 +106,7 @@ function ChangePassword({ onBack, onPasswordChanged }) {
             onChange={(e) => setNewPassword(e.target.value)}
             required
             disabled={loading}
+            aria-label="New password"
           />
         </div>
 
@@ -97,33 +121,51 @@ function ChangePassword({ onBack, onPasswordChanged }) {
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
             disabled={loading}
+            aria-label="Confirm new password"
+            aria-describedby="confirmPasswordError"
           />
+          {!passwordMatch && (
+            <div id="confirmPasswordError" className={styles.errorMessage}>
+              Passwords do not match.
+            </div>
+          )}
         </div>
 
         {error && (
-          <div className={styles.loginError} role="alert" style={{ marginBottom: "16px" }}>
-            <span>!</span> {error}
+          <div className={styles.errorMessage} role="alert">
+            <span aria-hidden="true">!</span> {error}
+          </div>
+        )}
+
+        {passwordStrength && (
+          <div className={`${styles.passwordStrengthIndicator} ${
+            passwordStrength === 'weak' ? styles.passwordStrengthWeak : 
+            passwordStrength === 'medium' ? styles.passwordStrengthMedium : 
+            styles.passwordStrengthStrong
+          }`}>
+            Password strength: {passwordStrength}
           </div>
         )}
 
         {message && (
-          <div className={styles.authSuccess} role="status" style={{ marginBottom: "16px", padding: "12px", borderRadius: "9px" }}>
+          <div className={styles.successMessage} role="status">
             {message}
           </div>
         )}
 
-        <div className={styles.profileButtonRow}>
+        <div className={styles.buttonRow}>
           <button
             type="submit"
             className={`${styles.profileButton} ${styles.profileButtonPrimary}`}
             disabled={loading}
+            aria-busy={loading}
           >
             {loading ? "Changing password..." : "Update password"}
           </button>
 
           <button
             type="button"
-            className={styles.profileButton}
+            className={`${styles.profileButton} ${styles.profileButtonSecondary}`}
             onClick={onBack}
             disabled={loading}
           >

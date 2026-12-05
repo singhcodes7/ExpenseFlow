@@ -1,35 +1,55 @@
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import styles from "./Toast.module.css";
 
-function Toast({ message, type = "success", onClose }) {
+function Toast({ message, type = "success", onClose, position = "top-right" }) {
+    const [isLeaving, setIsLeaving] = useState(false);
+
     useEffect(() => {
         if (!message) return;
 
         const timer = setTimeout(() => {
-            onClose();
-        }, 3000);
+            setIsLeaving(true);
+            setTimeout(() => {
+                onClose && onClose();
+            }, 300);
+        }, 4000);
 
         return () => clearTimeout(timer);
-    }, [message, type, onClose]);
+    }, [message, onClose]);
 
-    if (!message) return null;
+    if (!message && !isLeaving) return null;
 
     return (
         <div
-            className={`${styles.toast} ${styles[type]}`}
+            className={`
+                ${styles.toast}
+                ${styles[type]}
+                ${styles[position]}
+                ${isLeaving ? styles.leaving : styles.entering}
+            `}
             role={type === "error" ? "alert" : "status"}
+            aria-live={type === "error" ? "assertive" : "polite"}
         >
-            <span>{message}</span>
-
-            <button
-                className={styles.closeButton}
-                onClick={onClose}
-                aria-label="Dismiss notification"
-                type="button"
-            >
-                ×
-            </button>
+            <div className={styles.toastContent}>
+                <span className={styles.toastIcon} aria-hidden="true">
+                    {type === "success" ? "✓" : type === "error" ? "✗" : "ℹ"}
+                </span>
+                <span className={styles.toastMessage}>{message}</span>
+                <button
+                    className={styles.closeButton}
+                    onClick={() => {
+                        setIsLeaving(true);
+                        setTimeout(() => {
+                            onClose && onClose();
+                        }, 300);
+                    }}
+                    aria-label="Dismiss notification"
+                    type="button"
+                >
+                    ×
+                </button>
+            </div>
         </div>
     );
 }
